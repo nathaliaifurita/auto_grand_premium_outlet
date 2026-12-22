@@ -1,184 +1,184 @@
 # 🚘 Auto Grand Premium Outlet API
 
-API REST para gestão de veículos, vendas e pagamentos desenvolvida em Elixir/Phoenix seguindo os princípios de **Clean Architecture** e **SOLID**.
+REST API for managing vehicles, sales, and payments, built in Elixir/Phoenix following the principles of **Clean Architecture** and **SOLID**.
 
-## 📋 Índice
+## 📋 Table of Contents
 
-- [Sobre o Projeto](#-sobre-o-projeto)
-- [Tecnologias](#-tecnologias)
-- [Arquitetura e Estrutura do Projeto](#-arquitetura-e-estrutura-do-projeto)
-- [Princípios e Padrões](#-princípios-e-padrões)
-- [Instalação](#-instalação)
-- [Executando o Projeto](#-executando-o-projeto)
-- [Testes](#-testes)
+- [About the Project](#-about-the-project)
+- [Technologies](#-technologies)
+- [Architecture and Project Structure](#-architecture-and-project-structure)
+- [Principles and Patterns](#-principles-and-patterns)
+- [Installation](#-installation)
+- [Running the Project](#-running-the-project)
+- [Tests](#-tests)
 - [API Endpoints](#-api-endpoints)
-- [Exemplos de Uso](#-exemplos-de-uso)
+- [Usage Examples](#-usage-examples)
 - [Docker](#-docker)
 - [Kubernetes](#-kubernetes)
-- [Documentação](#-documentação)
-- [Configuração](#-configuração)
-- [Armazenamento](#-armazenamento)
-- [Status do Projeto](#-status-do-projeto)
-- [Contribuição](#-contribuição)
-- [Licença](#-licença)
-- [Autora](#-autora)
+- [Documentation](#-documentation)
+- [Configuration](#-configuration)
+- [Storage](#-storage)
+- [Project Status](#-project-status)
+- [Contributing](#-contributing)
+- [License](#-license)
+- [Author](#-author)
 
-## 🚀 Sobre o Projeto
+## 🚀 About the Project
 
-Sistema de gestão para uma concessionária de veículos premium que permite:
-- Cadastro e gerenciamento de veículos
-- Criação e acompanhamento de vendas
-- Processamento de pagamentos
-- Webhooks para integração com sistemas externos
+Management system for a premium vehicle dealership that allows:
+- Vehicle registration and management
+- Sales creation and tracking
+- Payment processing
+- Webhooks for integration with external systems
 
-O projeto foi desenvolvido seguindo rigorosamente os princípios de **Clean Architecture** e **SOLID**, garantindo código limpo, testável e manutenível.
+The project was developed by rigorously following the principles of **Clean Architecture** and **SOLID**, ensuring clean, testable, and maintainable code.
 
-## 🛠 Tecnologias
+## 🛠 Technologies
 
 - **Elixir** ~> 1.12
 - **Phoenix** ~> 1.6.16
 - **Ecto** ~> 3.6
-- **PostgreSQL** (opcional, usando in-memory storage por padrão)
-- **Phoenix Swagger** para documentação da API
-- **OpenAPI 3.0** para especificação da API
+- **PostgreSQL** (optional, using in-memory storage by default)
+- **Phoenix Swagger** for API documentation
+- **OpenAPI 3.0** for the API specification
 
-## 🏗 Arquitetura e Estrutura do Projeto
+## 🏗 Architecture and Project Structure
 
-O projeto segue **Clean Architecture** com separação clara de responsabilidades entre camadas, e o código está organizado para refletir essas camadas na estrutura de diretórios.
+The project follows **Clean Architecture** with a clear separation of responsibilities between layers, and the code is organized to reflect those layers in the directory structure.
 
 ```text
-Domain (Núcleo)
+Domain (Core)
   ├── Entities
   │     - Payment, Sale, Vehicle
-  │     - Regras de negócio e invariantes
+  │     - Business rules and invariants
   ├── Repositories (Ports/Behaviours)
-  │     - Contratos de acesso a dados (ex.: VehicleRepository)
+  │     - Data access contracts (e.g. VehicleRepository)
   └── Services (Ports)
         - Clock, IdGenerator, CodeGenerator
 
-Use Cases (Aplicação)
+Use Cases (Application)
   ├── Payments
   ├── Sales
   ├── Vehicles
-  ├── ParamsNormalizer        (normalização de parâmetros de entrada)
-  └── VehicleFilter           (filtragem/ordenação de veículos)
+  ├── ParamsNormalizer        (input parameter normalization)
+  └── VehicleFilter           (vehicle filtering/sorting)
 
-Infrastructure (Adaptadores)
-  ├── Repositories (Implementações)
-  │     - Implementações concretas dos repositories (ex.: Agents em memória)
-  └── Services (Implementações)
-        - Implementações reais de Clock, IdGenerator, CodeGenerator
+Infrastructure (Adapters)
+  ├── Repositories (Implementations)
+  │     - Concrete repository implementations (e.g. in-memory Agents)
+  └── Services (Implementations)
+        - Real implementations of Clock, IdGenerator, CodeGenerator
 
 Web (Interface)
-  ├── Controllers             (exposição HTTP da API)
-  ├── Serializers             (conversão Domain → JSON)
-  └── BaseController          (injeção de dependências para os use cases)
+  ├── Controllers             (HTTP exposure of the API)
+  ├── Serializers             (Domain → JSON conversion)
+  └── BaseController          (dependency injection for the use cases)
 ```
 
-Essa arquitetura se reflete diretamente na estrutura de pastas:
+This architecture is reflected directly in the folder structure:
 
 ```text
 lib/
 ├── auto_grand_premium_outlet/
-│   ├── domain/                     # Camada de Domínio (Núcleo)
+│   ├── domain/                     # Domain layer (Core)
 │   │   ├── entities/               # Entities: Payment, Sale, Vehicle
 │   │   ├── repositories/           # Repositories (Ports/Behaviours)
 │   │   └── services/               # Services (Ports: Clock, IdGenerator, CodeGenerator)
-│   ├── use_cases/                  # Camada de Aplicação
-│   │   ├── payments/               # Casos de uso de pagamentos
-│   │   ├── sales/                  # Casos de uso de vendas
-│   │   ├── vehicles/               # Casos de uso de veículos
-│   │   ├── params_normalizer.ex    # Normalização de parâmetros de entrada
-│   │   └── vehicle_filter.ex       # Filtragem/ordenação de veículos
-│   └── infra/                      # Camada de Infraestrutura (Adaptadores)
-│       ├── repositories/           # Implementações concretas dos repositórios
-│       └── services/               # Implementações concretas dos serviços
-└── auto_grand_premium_outlet_web/  # Camada Web (Interface)
-    ├── controllers/                # Controllers HTTP
-    ├── serializers/                # Serializers Domain → JSON
-    └── base_controller.ex          # BaseController (injeção de dependências)
+│   ├── use_cases/                  # Application layer
+│   │   ├── payments/               # Payment use cases
+│   │   ├── sales/                  # Sales use cases
+│   │   ├── vehicles/               # Vehicle use cases
+│   │   ├── params_normalizer.ex    # Input parameter normalization
+│   │   └── vehicle_filter.ex       # Vehicle filtering/sorting
+│   └── infra/                      # Infrastructure layer (Adapters)
+│       ├── repositories/           # Concrete repository implementations
+│       └── services/               # Concrete service implementations
+└── auto_grand_premium_outlet_web/  # Web layer (Interface)
+    ├── controllers/                # HTTP controllers
+    ├── serializers/                # Domain → JSON serializers
+    └── base_controller.ex          # BaseController (dependency injection)
 
 test/
 ├── auto_grand_premium_outlet/
-│   ├── domain/                     # Testes das entidades (Domain)
-│   └── use_cases/                  # Testes dos casos de uso (Application)
+│   ├── domain/                     # Entity tests (Domain)
+│   └── use_cases/                  # Use case tests (Application)
 └── auto_grand_premium_outlet_web/
-    └── controllers/                # Testes dos controllers (Web)
+    └── controllers/                # Controller tests (Web)
 ```
 
-## 🎯 Princípios e Padrões
+## 🎯 Principles and Patterns
 
-### Princípios Aplicados
+### Applied Principles
 
-- ✅ **Dependency Rule**: Dependências sempre apontam para dentro (o Domain não depende de camadas externas)
-- ✅ **Independência de Frameworks**: O núcleo de domínio não conhece Phoenix, Ecto, HTTP ou JSON
-- ✅ **Independência de UI**: Use cases podem ser reutilizados por API HTTP, CLI, jobs, etc.
-- ✅ **Independência de Banco de Dados**: Repositórios são abstrações (behaviours); a implementação pode trocar de Agents em memória para Postgres sem impactar o domínio
+- ✅ **Dependency Rule**: Dependencies always point inward (the Domain does not depend on outer layers)
+- ✅ **Framework Independence**: The domain core does not know about Phoenix, Ecto, HTTP, or JSON
+- ✅ **UI Independence**: Use cases can be reused by an HTTP API, CLI, jobs, etc.
+- ✅ **Database Independence**: Repositories are abstractions (behaviours); the implementation can switch from in-memory Agents to Postgres without impacting the domain
 
 ### Clean Architecture
 
-- ✅ **Separação clara de camadas**: Domain, Use Cases, Infrastructure e Web
-- ✅ **Domínio 100% independente**: Regras de negócio isoladas de detalhes de infra
-- ✅ **Ports & Adapters**: Repositories e Services definidos como comportamentos (ports), com implementações concretas na camada de infraestrutura
-- ✅ **Injeção de Dependências**: `BaseController` centraliza como os casos de uso recebem repositórios e serviços concretos
+- ✅ **Clear layer separation**: Domain, Use Cases, Infrastructure, and Web
+- ✅ **100% independent domain**: Business rules isolated from infrastructure details
+- ✅ **Ports & Adapters**: Repositories and Services defined as behaviours (ports), with concrete implementations in the infrastructure layer
+- ✅ **Dependency Injection**: `BaseController` centralizes how use cases receive concrete repositories and services
 
 ### SOLID
 
 - ✅ **SRP (Single Responsibility Principle)**  
-  Cada módulo tem uma responsabilidade clara (ex.: `ParamsNormalizer` só normaliza parâmetros; `VehicleFilter` só filtra/ordena veículos).
+  Each module has a clear responsibility (e.g. `ParamsNormalizer` only normalizes parameters; `VehicleFilter` only filters/sorts vehicles).
 - ✅ **OCP (Open/Closed Principle)**  
-  Comportamentos e use cases são abertos para extensão (novas implementações de repos/services) sem precisar modificar o domínio.
+  Behaviours and use cases are open for extension (new repo/service implementations) without needing to modify the domain.
 - ✅ **LSP (Liskov Substitution Principle)**  
-  Implementações concretas podem substituir os behaviours (`VehicleRepository`, `SaleRepository`, `PaymentRepository`) sem quebrar consumidores.
+  Concrete implementations can replace the behaviours (`VehicleRepository`, `SaleRepository`, `PaymentRepository`) without breaking consumers.
 - ✅ **ISP (Interface Segregation Principle)**  
-  Interfaces focadas e mínimas, separando responsabilidades em behaviours específicos.
+  Focused and minimal interfaces, separating responsibilities into specific behaviours.
 - ✅ **DIP (Dependency Inversion Principle)**  
-  Use cases dependem de **abstrações** (behaviours de repositórios e serviços), nunca de implementações concretas.
+  Use cases depend on **abstractions** (repository and service behaviours), never on concrete implementations.
 
 ### DRY (Don't Repeat Yourself)
 
-- ✅ **BaseController**: Centraliza helpers de dependências (repos/services), evitando repetição em cada controller.
-- ✅ **VehicleFilter**: Centraliza a lógica de filtragem e ordenação de veículos.
-- ✅ **ParamsNormalizer**: Centraliza normalização de parâmetros de entrada (tipos, chaves, conversões).
-- ✅ **Serializers**: Reuso de lógica de transformação Domain → JSON entre endpoints.
+- ✅ **BaseController**: Centralizes dependency helpers (repos/services), avoiding repetition in each controller.
+- ✅ **VehicleFilter**: Centralizes vehicle filtering and sorting logic.
+- ✅ **ParamsNormalizer**: Centralizes input parameter normalization (types, keys, conversions).
+- ✅ **Serializers**: Reuse of Domain → JSON transformation logic across endpoints.
 
-## ▶️ Executando o Projeto
+## ▶️ Running the Project
 
-### Docker Compose (Recomendado)
+### Docker Compose (Recommended)
 
-A forma mais simples de executar o projeto localmente:
+The simplest way to run the project locally:
 
 ```bash
-# Copie o arquivo de exemplo de variáveis de ambiente
+# Copy the example environment variables file
 cp .env.example .env
 
-# Edite o .env e configure SECRET_KEY_BASE (gere com: mix phx.gen.secret)
+# Edit .env and configure SECRET_KEY_BASE (generate with: mix phx.gen.secret)
 
-# Inicie todos os serviços
+# Start all services
 docker compose up
 ```
 
-O servidor estará disponível em `http://localhost:4000`
+The server will be available at `http://localhost:4000`
 
-Para executar em background:
+To run in the background:
 ```bash
 docker compose up -d
 ```
 
-Para parar:
+To stop:
 ```bash
 docker compose down
 ```
 
-## 🧪 Testes
+## 🧪 Tests
 
-Execute todos os testes:
+Run all tests:
 
 ```bash
 mix test
 ```
 
-Execute testes de um módulo específico:
+Run tests for a specific module:
 
 ```bash
 mix test test/auto_grand_premium_outlet/domain/payment_test.exs
@@ -186,42 +186,42 @@ mix test test/auto_grand_premium_outlet/domain/payment_test.exs
 
 ## 📡 API Endpoints
 
-### Veículos
+### Vehicles
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| `GET` | `/api/vehicles/available` | Lista veículos disponíveis ordenados por preço |
-| `GET` | `/api/vehicles/sold` | Lista veículos vendidos ordenados por preço |
-| `GET` | `/api/vehicles/:id` | Busca um veículo por ID |
-| `POST` | `/api/vehicles` | Cria um novo veículo |
-| `PUT` | `/api/vehicles/:id` | Atualiza um veículo |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/vehicles/available` | Lists available vehicles ordered by price |
+| `GET` | `/api/vehicles/sold` | Lists sold vehicles ordered by price |
+| `GET` | `/api/vehicles/:id` | Fetches a vehicle by ID |
+| `POST` | `/api/vehicles` | Creates a new vehicle |
+| `PUT` | `/api/vehicles/:id` | Updates a vehicle |
 
-### Vendas
+### Sales
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| `POST` | `/api/sales` | Cria uma nova venda |
-| `GET` | `/api/sales/:sale_id` | Consulta uma venda |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/sales` | Creates a new sale |
+| `GET` | `/api/sales/:sale_id` | Retrieves a sale |
 
-### Pagamentos
+### Payments
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| `POST` | `/api/payments` | Cria um novo pagamento |
-| `GET` | `/api/payments/:payment_code` | Consulta um pagamento |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/payments` | Creates a new payment |
+| `GET` | `/api/payments/:payment_code` | Retrieves a payment |
 
 ### Webhooks
 
-| Método | Endpoint | Descrição |
-|--------|----------|-----------|
-| `PUT` | `/api/webhooks/payments` | Webhook para confirmar/cancelar pagamento |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `PUT` | `/api/webhooks/payments` | Webhook to confirm/cancel a payment |
 
-## 💡 Exemplos de Uso
+## 💡 Usage Examples
 
-### Fluxo Completo: Criar Veículo → Vender → Pagar
+### Full Flow: Create Vehicle → Sell → Pay
 
 ```bash
-# 1. Criar um veículo
+# 1. Create a vehicle
 VEHICLE_ID=$(curl -s -X POST http://localhost:4000/api/vehicles \
   -H 'Content-Type: application/json' \
   -d '{
@@ -235,7 +235,7 @@ VEHICLE_ID=$(curl -s -X POST http://localhost:4000/api/vehicles \
 
 echo "Vehicle ID: $VEHICLE_ID"
 
-# 2. Criar uma venda
+# 2. Create a sale
 SALE_ID=$(curl -s -X POST http://localhost:4000/api/sales \
   -H 'Content-Type: application/json' \
   -d "{
@@ -245,7 +245,7 @@ SALE_ID=$(curl -s -X POST http://localhost:4000/api/sales \
 
 echo "Sale ID: $SALE_ID"
 
-# 3. Criar um pagamento
+# 3. Create a payment
 PAYMENT_RESPONSE=$(curl -s -X POST http://localhost:4000/api/payments \
   -H 'Content-Type: application/json' \
   -d "{
@@ -256,7 +256,7 @@ PAYMENT_RESPONSE=$(curl -s -X POST http://localhost:4000/api/payments \
 PAYMENT_CODE=$(echo $PAYMENT_RESPONSE | jq -r '.payment_code')
 echo "Payment Code: $PAYMENT_CODE"
 
-# 4. Confirmar o pagamento pelo webhooks
+# 4. Confirm the payment via webhook
 curl -X PUT "http://localhost:4000/api/webhooks/payments" \
   -H "Content-Type: application/json" \
   -d "{
@@ -264,32 +264,32 @@ curl -X PUT "http://localhost:4000/api/webhooks/payments" \
     \"status\": \"paid\"
   }" | jq .
 
-# 5. Verificar o pagamento atualizado
+# 5. Check the updated payment
 curl -s "http://localhost:4000/api/payments/$PAYMENT_CODE" | jq '.status'
 
-# 6. Verificar a venda atualizada
+# 6. Check the updated sale
 curl -s "http://localhost:4000/api/sales/$SALE_ID" | jq '.status'
 
-# 7. Verificar se o veículo foi marcado como vendido
+# 7. Check that the vehicle was marked as sold
 curl -s "http://localhost:4000/api/vehicles/$VEHICLE_ID" | jq '.status'
-# Resultado: "sold"
+# Result: "sold"
 ```
 
-### Listar Veículos Disponíveis
+### List Available Vehicles
 
 ```bash
 curl -X GET http://localhost:4000/api/vehicles/available \
   -H 'accept: application/json' | jq .
 ```
 
-### Listar Veículos Vendidos
+### List Sold Vehicles
 
 ```bash
 curl -X GET http://localhost:4000/api/vehicles/sold \
   -H 'accept: application/json' | jq .
 ```
 
-### Atualizar Veículo
+### Update Vehicle
 
 ```bash
 curl -X PUT "http://localhost:4000/api/vehicles/$VEHICLE_ID" \
@@ -299,7 +299,7 @@ curl -X PUT "http://localhost:4000/api/vehicles/$VEHICLE_ID" \
   }' | jq .
 ```
 
-### Webhook de Confirmação de Pagamento
+### Payment Confirmation Webhook
 
 ```bash
 curl -X PUT "http://localhost:4000/api/webhooks/payments" \
@@ -310,7 +310,7 @@ curl -X PUT "http://localhost:4000/api/webhooks/payments" \
   }" | jq .
 ```
 
-### Webhook de Confirmação de Pagamento
+### Payment Cancellation Webhook
 
 ```bash
 curl -X PUT "http://localhost:4000/api/webhooks/payments" \
@@ -323,76 +323,75 @@ curl -X PUT "http://localhost:4000/api/webhooks/payments" \
 
 ## ☸️ Kubernetes
 
-O projeto inclui manifests Kubernetes completos para deploy em cluster.
+The project includes complete Kubernetes manifests for cluster deployment.
 
-### Pré-requisitos
+### Prerequisites
 
-- Cluster Kubernetes configurado
-- `kubectl` instalado e configurado
+- Kubernetes cluster configured
+- `kubectl` installed and configured
 
 ### Deploy
 
-1. **Atualize os secrets** em `k8s/secret.yaml`:
+1. **Update the secrets** in `k8s/secret.yaml`:
 ```bash
-# Gere um secret key base
+# Generate a secret key base
 mix phx.gen.secret
 
-Edite k8s/secret.yaml e atualize:
+Edit k8s/secret.yaml and update:
 - POSTGRES_PASSWORD
 - SECRET_KEY_BASE
 - DATABASE_URL
 ```
 
-2. **Aplique os manifests**:
+2. **Apply the manifests**:
 ```bash
 kubectl apply -f k8s/
 ```
 
-3. **Verifique o status**:
+3. **Check the status**:
 ```bash
 kubectl get pods -n auto-grand-premium-outlet
 kubectl get services -n auto-grand-premium-outlet
 ```
 
-Para mais detalhes, consulte [k8s/README.md](./k8s/README.md)
+For more details, see [k8s/README.md](./k8s/README.md)
 
-## 📚 Documentação
+## 📚 Documentation
 
 ### API
 
 - **Swagger UI**: `http://localhost:4000/swagger/index.html`
 - **OpenAPI Spec**: `priv/static/swagger/openapi.yaml`
 
-## 🔧 Configuração
+## 🔧 Configuration
 
-### Ambiente de Desenvolvimento
+### Development Environment
 
-As configurações estão em `config/dev.exs`. Por padrão, o projeto usa repositórios em memória (Agents) para facilitar o desenvolvimento.
+The configurations are in `config/dev.exs`. By default, the project uses in-memory repositories (Agents) to make development easier.
 
-### Ambiente de Teste
+### Test Environment
 
-As configurações estão em `config/test.exs`. Mocks são usados para testes isolados.
+The configurations are in `config/test.exs`. Mocks are used for isolated tests.
 
-### Ambiente de Produção
+### Production Environment
 
-As configurações estão em `config/prod.exs`. Configure as variáveis de ambiente conforme necessário.
+The configurations are in `config/prod.exs`. Configure the environment variables as needed.
 
-## 🧩 Armazenamento
+## 🧩 Storage
 
-Por padrão, o projeto usa **armazenamento em memória** (Elixir Agents) para facilitar o desenvolvimento. Os repositórios são:
+By default, the project uses **in-memory storage** (Elixir Agents) to make development easier. The repositories are:
 
 - `AutoGrandPremiumOutlet.Infra.Repositories.VehicleRepo`
 - `AutoGrandPremiumOutlet.Infra.Repositories.SaleRepo`
 - `AutoGrandPremiumOutlet.Infra.Repositories.PaymentRepo`
 
-Para usar PostgreSQL, configure o Ecto e atualize os repositórios conforme necessário.
+To use PostgreSQL, configure Ecto and update the repositories as needed.
 
-## 👥 Autora
+## 👥 Author
 
 | [<img loading="lazy" src="https://avatars.githubusercontent.com/u/8690168?v=4" width=115><br><sub>Nathalia Freire - RM359533</sub>](https://github.com/nathaliaifurita) |
 | :---: |
 
-- Desenvolvido seguindo Clean Architecture e SOLID principles
+- Developed following Clean Architecture and SOLID principles
 
 ---
-
