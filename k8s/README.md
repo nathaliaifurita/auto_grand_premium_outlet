@@ -1,42 +1,42 @@
 # Kubernetes Manifests
 
-Este diretório contém todos os manifests Kubernetes necessários para implantar a aplicação Auto Grand Premium Outlet em um cluster Kubernetes.
+This directory contains all the Kubernetes manifests needed to deploy the Auto Grand Premium Outlet application on a Kubernetes cluster.
 
-## 📋 Arquivos
+## 📋 Files
 
-- `namespace.yaml` - Namespace para isolar os recursos
-- `configmap.yaml` - Configurações não sensíveis da aplicação
-- `secret.yaml` - Secrets (senhas, tokens, etc.) - **ATENÇÃO: Atualize antes de usar!**
-- `postgres-service.yaml` - Deployment e Service do PostgreSQL
-- `app-deployment.yaml` - Deployment da aplicação Phoenix
-- `app-service.yaml` - Services (ClusterIP e NodePort)
-- `ingress.yaml` - Ingress para roteamento externo (opcional)
+- `namespace.yaml` - Namespace to isolate the resources
+- `configmap.yaml` - Non-sensitive application configuration
+- `secret.yaml` - Secrets (passwords, tokens, etc.) - **WARNING: Update before use!**
+- `postgres-service.yaml` - PostgreSQL Deployment and Service
+- `app-deployment.yaml` - Phoenix application Deployment
+- `app-service.yaml` - Services (ClusterIP and NodePort)
+- `ingress.yaml` - Ingress for external routing (optional)
 
 ## 🚀 Deploy
 
-### Pré-requisitos
+### Prerequisites
 
-2. `kubectl` configurado
+2. `kubectl` configured
 
-### Passos
+### Steps
 
-1. **Atualize os Secrets** (IMPORTANTE!):
+1. **Update the Secrets** (IMPORTANT!):
 ```bash
-# Gere um secret key base
+# Generate a secret key base
 mix phx.gen.secret
 
-Edite o arquivo secret.yaml e atualize:
+Edit the secret.yaml file and update:
 - POSTGRES_PASSWORD
 - SECRET_KEY_BASE
-- DATABASE_URL (com a senha correta)
+- DATABASE_URL (with the correct password)
 ```
 
-2. **Crie o namespace**:
+2. **Create the namespace**:
 ```bash
 kubectl apply -f k8s/namespace.yaml
 ```
 
-3. **Aplique os recursos na ordem**:
+3. **Apply the resources in order**:
 ```bash
 # ConfigMap
 kubectl apply -f k8s/configmap.yaml
@@ -47,57 +47,57 @@ kubectl apply -f k8s/secret.yaml
 # PostgreSQL
 kubectl apply -f k8s/postgres-service.yaml
 
-# Aguarde o PostgreSQL estar pronto
+# Wait until PostgreSQL is ready
 kubectl wait --for=condition=ready pod -l app=postgres -n auto-grand-premium-outlet --timeout=300s
 
-# Aplicação
+# Application
 kubectl apply -f k8s/app-deployment.yaml
 
 # Services
 kubectl apply -f k8s/app-service.yaml
 
-# Ingress (opcional)
+# Ingress (optional)
 kubectl apply -f k8s/ingress.yaml
 ```
 
-### Deploy Completo (Todos os recursos)
+### Full Deploy (All resources)
 
 ```bash
 kubectl apply -f k8s/
 ```
 
-## 🔍 Verificação
+## 🔍 Verification
 
-### Verificar Pods
+### Check Pods
 
 ```bash
 kubectl get pods -n auto-grand-premium-outlet
 ```
 
-### Verificar Services
+### Check Services
 
 ```bash
 kubectl get services -n auto-grand-premium-outlet
 ```
 
-### Verificar Logs
+### Check Logs
 
 ```bash
-# Logs da aplicação
+# Application logs
 kubectl logs -f deployment/auto-grand-premium-outlet -n auto-grand-premium-outlet
 
-# Logs do PostgreSQL
+# PostgreSQL logs
 kubectl logs -f deployment/postgres -n auto-grand-premium-outlet
 ```
 
-### Acessar a Aplicação
+### Access the Application
 
 **Via NodePort:**
 ```bash
-# Descubra o IP do node
+# Discover the node IP
 kubectl get nodes -o wide
 
-# Acesse via NodePort (porta 30080)
+# Access via NodePort (port 30080)
 curl http://<NODE_IP>:30080/api/vehicles/available
 ```
 
@@ -105,56 +105,54 @@ curl http://<NODE_IP>:30080/api/vehicles/available
 ```bash
 kubectl port-forward -n auto-grand-premium-outlet service/auto-grand-premium-outlet-service 4000:80
 
-# Em outro terminal
+# In another terminal
 curl http://localhost:4000/api/vehicles/available
 ```
 
 **Via Ingress:**
 ```bash
-# Adicione ao /etc/hosts (ou equivalente)
+# Add to /etc/hosts (or equivalent)
 # <INGRESS_IP> auto-grand-premium-outlet.local
 
 curl http://auto-grand-premium-outlet.local/api/vehicles/available
 ```
 
-## 🔧 Configuração
+## 🔧 Configuration
 
-### Atualizar ConfigMap
+### Update ConfigMap
 
 ```bash
 kubectl edit configmap auto-grand-premium-outlet-config -n auto-grand-premium-outlet
 ```
 
-### Atualizar Secrets
+### Update Secrets
 
 ```bash
 kubectl edit secret auto-grand-premium-outlet-secrets -n auto-grand-premium-outlet
 ```
 
-### Escalar Aplicação
+### Scale Application
 
 ```bash
 kubectl scale deployment auto-grand-premium-outlet --replicas=3 -n auto-grand-premium-outlet
 ```
 
-## 🗑️ Remover
+## 🗑️ Remove
 
 ```bash
 kubectl delete -f k8s/
 ```
 
-Ou remover recursos específicos:
+Or remove specific resources:
 
 ```bash
 kubectl delete namespace auto-grand-premium-outlet
 ```
 
-## 📝 Notas
+## 📝 Notes
 
-- O **initContainer** executa as migrações antes de iniciar a aplicação
-- O PostgreSQL usa um **PersistentVolumeClaim** para persistência
-- A aplicação está configurada com **2 réplicas** por padrão
-- O **NodePort** expõe a aplicação na porta 30080
-- O **Ingress** é opcional e requer um Ingress Controller (ex: NGINX)
-
-
+- The **initContainer** runs the migrations before starting the application
+- PostgreSQL uses a **PersistentVolumeClaim** for persistence
+- The application is configured with **2 replicas** by default
+- The **NodePort** exposes the application on port 30080
+- The **Ingress** is optional and requires an Ingress Controller (e.g. NGINX)
