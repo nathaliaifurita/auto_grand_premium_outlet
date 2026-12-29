@@ -1,0 +1,35 @@
+diff --git a/tests/hitl_qa_docs_integrity.py b/tests/hitl_qa_docs_integrity.py
+index bb7195c..7d928e7 100644
+--- a/tests/hitl_qa_docs_integrity.py
++++ b/tests/hitl_qa_docs_integrity.py
+@@ -1,3 +1,4 @@
++# pylint: disable=missing-module-docstring,missing-function-docstring
+ """Helpers for HITL QA docs integrity tests."""
+ from __future__ import annotations
+ 
+@@ -92,4 +93,4 @@ def _slice_openapi_path_section(yaml: str, path: str) -> str:
+ def set_diff_message(left: set[str], right: set[str], left_label: str, right_label: str) -> str:
+     only_left = sorted(left - right)
+     only_right = sorted(right - left)
+-    return f"{left_label} only: {only_left}\n{right_label} only: {only_right}"
+\ No newline at end of file
++    return f"{left_label} only: {only_left}\n{right_label} only: {only_right}"
+diff --git a/tests/test_hitl_qa_docs_integrity.py b/tests/test_hitl_qa_docs_integrity.py
+index d14e08d..92d6a6e 100644
+--- a/tests/test_hitl_qa_docs_integrity.py
++++ b/tests/test_hitl_qa_docs_integrity.py
+@@ -1,6 +1,4 @@
+-# pylint: disable=missing-module-docstring
+-from pathlib import Path
+-
++# pylint: disable=missing-module-docstring,missing-class-docstring
+ import hitl_qa_docs_integrity as integrity
+ 
+ PACK_DIR = integrity.PACK_DIR
+@@ -118,4 +116,4 @@ class TestHitlQaDocsIntegrity:
+         workflow = integrity.read(".github/workflows/ci.yml")
+         assert "pull_request" in workflow
+         assert "main" in workflow
+-        assert "pytest" in workflow
+\ No newline at end of file
++        assert "pytest" in workflow
