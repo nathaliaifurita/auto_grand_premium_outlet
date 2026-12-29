@@ -1,0 +1,1 @@
+For AI-assisted test authoring, follow `.cursor/rules/qa-ai-testing.mdc` and the context pack in `docs/qa-ai-context/`.

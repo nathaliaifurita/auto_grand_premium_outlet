@@ -1,0 +1,122 @@
+---
+description: Human-in-the-loop AI QA guardrails for auto_grand_premium_outlet (Elixir/Phoenix JSON API, ExUnit).
+globs:
+  - test/**/*
+  - lib/auto_grand_premium_outlet_web/**
+  - lib/auto_grand_premium_outlet/use_cases/**
+  - lib/auto_grand_premium_outlet/domain/**
+alwaysApply: false
+---
+
+# QA automation — AI guardrails (auto_grand_premium_outlet)
+
+You assist a **human SDET/QA engineer** who owns architecture, risk, and merge. Generate **deterministic ExUnit** tests that reuse this repo’s patterns. CI decides pass/fail—never suggest LLM-as-oracle.
+
+## Stack (pin to this repo)
+
+| Piece | Version / module |
+|-------|------------------|
+| Elixir | `~> 1.12` (`mix.exs`; CI uses 1.15.2) |
+| Phoenix | `~> 1.6.16` — **JSON API only** (no LiveView UI in scope) |
+| Ecto | `~> 3.6` — Sandbox enabled in `DataCase` / `ConnCase`; default storage is **in-memory Agents** via infra repos |
+| OpenAPI | `priv/static/swagger/openapi.yaml`; UI at `/docs` |
+| CI | `.github/workflows/elixir.yml` — `mix test` on push/PR to `master` |
+
+**Not in deps:** Mox, Bypass. Do **not** add them without explicit human approval.
+
+## Layer map (where tests live)
+
+Mirror `lib/` under `test/`:
+
+- `test/auto_grand_premium_outlet/domain/` — pure entity rules (`Sale`, `Vehicle`, `Payment`)
+- `test/auto_grand_premium_outlet/use_cases/` — application services; inject fake repos/services as function args
+- `test/auto_grand_premium_outlet_web/controllers/` — HTTP contract via `ConnCase`
+
+Context pack index: `docs/qa-ai-context/README.md`.
+
+## Test case templates
+
+### Domain / pure use case
+
+```elixir
+defmodule AutoGrandPremiumOutlet.SomeModuleTest do
+  use ExUnit.Case, async: true
+  # describe "behavior/arity" do ... end
+end
+```
+
+### Use case with ports
+
+- Define **inline** `defmodule FakeXRepo` / `FakeClock` in the test file (see exemplar), **or** use shared modules under `test/support/` when behaviour-backed.
+- Pass repo/service modules as **arguments** to `UseCase.execute/...` — do not reach into `Application` env in use-case unit tests unless matching an existing test.
+
+### Controller / API
+
+```elixir
+defmodule AutoGrandPremiumOutletWeb.SomeControllerTest do
+  use AutoGrandPremiumOutletWeb.ConnCase, async: false
+  # setup: Application.put_env(:auto_grand_premium_outlet, :vehicle_repo, MyMock) when overriding defaults
+  # post(conn, "/api/...", body) → json_response(conn, status)
+end
+```
+
+- Default test doubles: `config/test.exs` → `AutoGrandPremiumOutlet.Test.Support.Repositories.*Mock` and `ClockMock`.
+- Prefer **`describe "VERB /api/..."`** blocks aligned with router paths.
+- Assert on **JSON keys and error atoms** as strings (e.g. `"vehicle_not_found"`), not private use-case internals.
+
+## Dependency injection (do not invent)
+
+- Web: `BaseController` reads repos from `Application.get_env(:auto_grand_premium_outlet, :vehicle_repo)` etc.
+- Global test mocks: `test/support/vehicle_repo_mock.ex`, `sale_repo_mock.ex`, `payment_repo_mock.ex`, `clock_mock.ex`.
+- Controller tests may use **local** anonymous modules in the test file when overriding env in `setup/1`.
+
+## Assertions
+
+- ExUnit only: `assert`, `refute`, pattern match on `{:ok, _}` / `{:error, reason}`.
+- One scenario per `test`; group with `describe`.
+- Use `DataCase.errors_on/1` for changeset errors in domain tests that use changesets.
+- **No** `:timer.sleep`, `Process.sleep`, or order-dependent shared Agent state without documented isolation.
+
+## API / “selectors” (no HTML UI)
+
+This API returns JSON. “Stable hooks” means:
+
+- Documented paths in `lib/auto_grand_premium_outlet_web/router.ex` and OpenAPI
+- **Error contract** string keys in response body (`error`, `status`, ids)
+- Request JSON field names matching serializers / `ParamsNormalizer`
+
+Do not assert on log output or private function calls unless unit-testing a pure function.
+
+## Forbidden patterns
+
+- Adding Mox/Bypass/Hammox or new `test/support` modules without listing them in the PR first
+- Hardcoded `SECRET_KEY_BASE`, DB passwords, or real CPF/PII beyond obvious fakes (`12345678901` style fixtures already in repo)
+- Production or unreleased URLs in tests
+- `async: true` on controller tests that mutate `Application` env unless each test restores env (existing controllers use `async: false`)
+- Duplicate coverage of the same HTTP path without reason
+- Skipped/flaky tests (`@tag :skip`) to green CI
+- LiveView/browser selectors — not applicable here
+
+## Secrets and prompts
+
+Never paste into AI chat: API keys, `SECRET_KEY_BASE`, real customer/merchant data, production URLs.
+
+Use synthetic IDs and CPF-style fixtures like existing tests. Reference CI env **names** only (`POSTGRES_PASSWORD` in workflow), never values.
+
+`config/test.exs` contains a dev-style `secret_key_base` for local/CI test endpoint config—do not copy it into prompts or docs.
+
+## Human review checklist (before merge)
+
+- [ ] Paths match `test/...` layout and module naming (`AutoGrandPremiumOutlet.*`, `AutoGrandPremiumOutletWeb.*`)
+- [ ] Reuses `ConnCase` / `DataCase` / existing `test/support` mocks or inline fakes consistent with exemplar
+- [ ] Asserts observable HTTP JSON or public use-case return values
+- [ ] `mix test` passes locally
+- [ ] No new secrets, no new deps, no forbidden patterns
+- [ ] PR notes: `AI-assisted: Y`; `Assertions manually verified: Y`
+
+## Session pointers
+
+1. Read **git diff** + acceptance criteria.
+2. One batch per request (e.g. happy path for one endpoint).
+3. End with assumptions and missing contract coverage.
+4. Paste order: this rule → `docs/qa-ai-context/README.md` → exemplar → routes/OpenAPI excerpt → task.
