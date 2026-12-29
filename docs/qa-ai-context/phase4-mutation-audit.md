@@ -82,6 +82,14 @@ right: {:error, :payment_not_found}
 
 Same pattern applies to `GetSale.execute/2` and `get_sale_test.exs` (`:sale_not_found` / `{:ok, %Sale{}}`).
 
+### Break C (explicit error passthrough)
+
+Change the `{:error, :payment_not_found}` clause to return `{:error, :not_found}`.
+
+**Test:** `get_payment_test.exs:41` — repo already returns `:payment_not_found`
+
+**Expected failure:** `match (=) failed` with `right: {:error, :not_found}` (distinct from Break A’s `:not_found` mapping).
+
 ---
 
 ## Anti-pattern (green lie)

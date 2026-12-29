@@ -18,9 +18,11 @@ Filled per Library recording template for Phase 2 merged tests ([PR #5](https://
 | `get_payment_test.exs` — returns :payment_not_found when repo returns :not_found | Ok-branch mapping skipped: `:not_found` clause returns `{:error, :not_found}` | **Y** | `match (=) failed` … `right: {:error, :not_found}` | — |
 | `get_sale_test.exs` — returns sale when repo finds by id | `GetSale.execute/2` ok-branch → `{:error, :sale_not_found}` | **Y** | `match (=) failed` … `right: {:error, :sale_not_found}` | — |
 | `get_sale_test.exs` — returns :sale_not_found when repo returns :not_found | `:not_found` clause returns `{:error, :not_found}` unmapped | **Y** | `match (=) failed` … `right: {:error, :not_found}` | — |
+| `get_payment_test.exs` — returns :payment_not_found when repo already returns :payment_not_found | Passthrough clause returns `{:error, :not_found}` instead of `:payment_not_found` | **Y** | `match (=) failed` … `right: {:error, :not_found}` | — |
+| `get_sale_test.exs` — returns :sale_not_found when repo already returns :sale_not_found | Passthrough clause returns `{:error, :not_found}` instead of `:sale_not_found` | **Y** | `match (=) failed` … `right: {:error, :not_found}` | — |
 
 - **mutmut / Stryker run (optional):** **N** — Elixir pilot uses manual SUT breaks only
-- **Notes / waivers:** Explicit `:payment_not_found` / `:sale_not_found` passthrough tests share the same mapping break class as row 2; one break per theme is sufficient. Re-verified locally with Elixir 1.15.8: 6 tests, 0 failures after revert.
+- **Notes / waivers:** All six Phase 2 use-case tests audited with distinct SUT breaks. Re-verified locally with Elixir 1.15.8: 6 tests, 0 failures after revert.
 
 **Sign-off:** Assertions manually verified: **Y**
 
