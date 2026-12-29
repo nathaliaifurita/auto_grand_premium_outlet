@@ -4,5 +4,5 @@ Download for local apply:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/nathaliaifurita/auto_grand_premium_outlet/chore/users-client-hitl-patch-carrier/docs/carrier/users-client-hitl-ai-accelerated-pilot.patch
-cd users_client && git checkout qa/hitl-ai-accelerated-pilot && git am ~/users-client-hitl-ai-accelerated-pilot.patch
+cd users_client && git checkout qa/hitl-ai-accelerated-pilot && git am # then 0002 patch: git am docs/carrier/0002-... # first: git am ~/users-client-hitl-ai-accelerated-pilot.patch
 ```
