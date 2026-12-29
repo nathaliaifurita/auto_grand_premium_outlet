@@ -28,7 +28,8 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 
 **Phase 1 status:** guardrails + bundle complete on `master`.  
 **Phase 2 example:** [phase2-trial-record.md](./phase2-trial-record.md) (diff-first test plan + GetPayment/GetSale unit tests).  
-**Phase 3 (daily):** [phase3-daily-workflow.md](./phase3-daily-workflow.md) — 4-step checklist + Elixir prompt templates; PR template in `.github/pull_request_template.md`.
+**Phase 3 (daily):** [phase3-daily-workflow.md](./phase3-daily-workflow.md) — 4-step checklist + Elixir prompt templates; PR template in `.github/pull_request_template.md`.  
+**Phase 4 (quality gate):** [phase4-mutation-audit.md](./phase4-mutation-audit.md) · [phase4-audit-record.md](./phase4-audit-record.md) (deliberate-break on GetPayment/GetSale).
 
 ## Run tests locally
 

@@ -12,5 +12,9 @@
 - AI-assisted: <!-- Y / N -->
 - Assertions manually verified: <!-- Y / N -->
 
-<!-- Deliberate-break or audit notes (optional): -->
-<!-- Workflow: docs/qa-ai-context/phase3-daily-workflow.md -->
+### Phase 4 — assertion audit (required when tests change)
+
+- [ ] Deliberate **SUT** break per new assertion theme; tests failed, then SUT reverted
+- [ ] Audit record: link `docs/qa-ai-context/phase4-audit-record.md` or paste table from [phase4-mutation-audit.md](./docs/qa-ai-context/phase4-mutation-audit.md)
+
+<!-- Daily workflow: docs/qa-ai-context/phase3-daily-workflow.md -->
