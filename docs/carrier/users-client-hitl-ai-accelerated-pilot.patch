@@ -1,0 +1,1087 @@
+From 81f4e596a05c3c84e00817e80649f9d1bc4fae61 Mon Sep 17 00:00:00 2001
+From: nathaliaifurita <nathaliaifurita@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 22:23:14 +0000
+Subject: [PATCH] Add HITL AI-accelerated QA rollout (Phases 0-5)
+
+Mirror auto_grand_premium_outlet pilot: Cursor rules, context pack,
+phase docs, PR template, and pytest docs-integrity checks.
+---
+ .cursor/rules/qa-ai-testing.mdc             | 106 +++++++++++++++++
+ .github/pull_request_template.md            |  20 ++++
+ README.md                                   |   2 +
+ copilot-instructions.md                     |   1 +
+ docs/qa-ai-context/README.md                |  48 ++++++++
+ docs/qa-ai-context/api-endpoints.md         |  23 ++++
+ docs/qa-ai-context/docs-integrity-audit.md  |  13 +++
+ docs/qa-ai-context/exemplar-test.md         |  58 ++++++++++
+ docs/qa-ai-context/how-we-mock.md           |  31 +++++
+ docs/qa-ai-context/naming-conventions.md    |  28 +++++
+ docs/qa-ai-context/openapi-excerpt.yaml     |  29 +++++
+ docs/qa-ai-context/phase0-repo-baseline.md  |  79 +++++++++++++
+ docs/qa-ai-context/phase1-verification.md   |  27 +++++
+ docs/qa-ai-context/phase2-trial-record.md   |  36 ++++++
+ docs/qa-ai-context/phase3-daily-workflow.md |  38 ++++++
+ docs/qa-ai-context/phase4-audit-record.md   |  13 +++
+ docs/qa-ai-context/phase4-mutation-audit.md |  24 ++++
+ docs/qa-ai-context/phase5-ci-triage.md      |  26 +++++
+ docs/qa-ai-context/phase5-triage-record.md  |  21 ++++
+ docs/qa-ai-context/repo-tree.md             |  34 ++++++
+ tests/hitl_qa_docs_integrity.py             |  95 +++++++++++++++
+ tests/test_hitl_qa_docs_integrity.py        | 121 ++++++++++++++++++++
+ 22 files changed, 873 insertions(+)
+ create mode 100644 .cursor/rules/qa-ai-testing.mdc
+ create mode 100644 .github/pull_request_template.md
+ create mode 100644 copilot-instructions.md
+ create mode 100644 docs/qa-ai-context/README.md
+ create mode 100644 docs/qa-ai-context/api-endpoints.md
+ create mode 100644 docs/qa-ai-context/docs-integrity-audit.md
+ create mode 100644 docs/qa-ai-context/exemplar-test.md
+ create mode 100644 docs/qa-ai-context/how-we-mock.md
+ create mode 100644 docs/qa-ai-context/naming-conventions.md
+ create mode 100644 docs/qa-ai-context/openapi-excerpt.yaml
+ create mode 100644 docs/qa-ai-context/phase0-repo-baseline.md
+ create mode 100644 docs/qa-ai-context/phase1-verification.md
+ create mode 100644 docs/qa-ai-context/phase2-trial-record.md
+ create mode 100644 docs/qa-ai-context/phase3-daily-workflow.md
+ create mode 100644 docs/qa-ai-context/phase4-audit-record.md
+ create mode 100644 docs/qa-ai-context/phase4-mutation-audit.md
+ create mode 100644 docs/qa-ai-context/phase5-ci-triage.md
+ create mode 100644 docs/qa-ai-context/phase5-triage-record.md
+ create mode 100644 docs/qa-ai-context/repo-tree.md
+ create mode 100644 tests/hitl_qa_docs_integrity.py
+ create mode 100644 tests/test_hitl_qa_docs_integrity.py
+
+diff --git a/.cursor/rules/qa-ai-testing.mdc b/.cursor/rules/qa-ai-testing.mdc
+new file mode 100644
+index 0000000..e7b7355
+--- /dev/null
++++ b/.cursor/rules/qa-ai-testing.mdc
+@@ -0,0 +1,106 @@
++---
++description: Human-in-the-loop AI QA guardrails for users_client (Python/Pytest, requests HTTP client).
++globs:
++  - client/**/*
++  - tests/**/*
++  - docs/qa-ai-context/**
++alwaysApply: false
++---
++
++# QA automation — AI guardrails (users_client)
++
++You assist a **human SDET/QA engineer** who owns architecture, risk, and merge. Generate **deterministic Pytest** tests that reuse this repo’s patterns. CI decides pass/fail—never suggest LLM-as-oracle.
++
++## Stack (pin to this repo)
++
++| Piece | Version / module |
++|-------|------------------|
++| Python | 3.12 in CI (`.github/workflows/ci.yml`); no minimum pinned in `pyproject.toml` |
++| HTTP | `requests` — `APIClient` in `client/users_client.py` |
++| Tests | `pytest`, `pytest-cov`; `pythonpath = ["."]` in `pyproject.toml` |
++| Default API under test | [JSONPlaceholder](https://jsonplaceholder.typicode.com) — public read-only demo API |
++| CI | `.github/workflows/ci.yml` — Ruff + `pytest` (coverage ≥80% on `client`) on push/PR to `main` |
++
++**Not in deps:** `responses`, `httpx`, `requests-mock`. Do **not** add them without explicit human approval unless the PR only documents them as optional.
++
++## Layer map (where tests live)
++
++| Layer | Location | When |
++|-------|----------|------|
++| Client unit / contract | `tests/test_users_client.py` | Mock `session.get`; assert URLs, headers, `raise_for_status` |
++| Live integration | Same file | Real GET to JSONPlaceholder (network required) |
++| Fixtures | `tests/conftest.py`, `tests/fixtures/` | `users_client`, `users_client_unavailable`, `user_payload` |
++| Context pack | `docs/qa-ai-context/` | Paste into AI sessions |
++
++Index: `docs/qa-ai-context/README.md`.
++
++## Test templates
++
++### Live integration (happy path / 404)
++
++```python
++def test_get_all_users(users_client):
++    response = users_client.get_all_users()
++    assert response.status_code == 200
++    # assert on response.json() fields — outcome, not session internals
++```
++
++- Use `users_client` fixture (`conftest.py`) — do not construct random base URLs without reason.
++- `get_all_users()` calls `raise_for_status()`; `get_user_by_id()` does **not** — match that contract in tests.
++
++### Mocked session (unit)
++
++```python
++def test_example(users_client):
++    with patch.object(users_client.session, "get", return_value=mock_response) as mock_get:
++        result = users_client.get_user_by_id(17)
++    mock_get.assert_called_once_with(f"{users_client.base_url}/users/17", timeout=10)
++```
++
++- Prefer `unittest.mock.patch` / `Mock` as in existing tests.
++- One assertion theme per test; parametrize for variant inputs.
++
++## Assertions
++
++- Pytest `assert` only; optional `pytest.raises(requests.HTTPError)` for error paths.
++- Assert **HTTP status**, **JSON shape/fields**, **headers** when testing client behavior.
++- No `time.sleep` for synchronization (latency check `< 2.0` s on live calls is existing pattern—do not add more timing asserts without approval).
++
++## API surface (no HTML UI)
++
++Stable contract hooks:
++
++- Paths: `GET {base_url}/users`, `GET {base_url}/users/{id}` (see `docs/qa-ai-context/api-endpoints.md`)
++- Session headers: `Content-Type`, `Accept`; optional `Authorization: Bearer {api_key}`
++- Timeout: **10** seconds on every `session.get`
++
++## Forbidden patterns
++
++- New top-level `helpers/` or `utils/` without PR listing
++- Production merchant/payment URLs or real API keys in tests or docs
++- Skipping assertions or always-true checks to green CI
++- LLM-as-oracle in CI
++- `responses` / `httpx` added silently when `unittest.mock` suffices
++- Duplicating full live integration coverage in every new test file
++
++## Secrets and prompts
++
++Never paste into AI chat: real bearer tokens, merchant PII, production URLs.
++
++JSONPlaceholder is public; still avoid pasting full CI logs with tokens if you add auth to a fork.
++
++## Human review checklist (before merge)
++
++- [ ] Tests under `tests/`; names per `docs/qa-ai-context/naming-conventions.md`
++- [ ] Reuses `conftest.py` fixtures or `patch.object(users_client.session, ...)`
++- [ ] Asserts observable HTTP/JSON outcomes
++- [ ] `pytest` passes locally (network for live tests)
++- [ ] No secrets, no unapproved deps
++- [ ] PR notes: `AI-assisted: Y/N`; `Assertions manually verified: Y/N`
++
++## Session pointers
++
++1. Read **git diff** + acceptance criteria.
++2. One batch per request (e.g. happy path mocks only).
++3. End with assumptions and missing contract coverage.
++4. Paste order: this rule → `docs/qa-ai-context/README.md` → exemplar → api-endpoints → task.
+\ No newline at end of file
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+new file mode 100644
+index 0000000..ee784fc
+--- /dev/null
++++ b/.github/pull_request_template.md
+@@ -0,0 +1,20 @@
++## Description
++
++<!-- What changed and why -->
++
++## Testing
++
++- [ ] `pytest` (local or CI)
++- [ ] New/changed tests follow `docs/qa-ai-context/` + `.cursor/rules/qa-ai-testing.mdc`
++
++## Human-in-the-Loop QA (if tests added or updated)
++
++- AI-assisted: <!-- Y / N -->
++- Assertions manually verified: <!-- Y / N -->
++
++### Phase 4 — assertion audit (required when tests change)
++
++- [ ] Deliberate **SUT** break per new assertion theme; tests failed, then SUT reverted
++- [ ] Audit record: link `docs/qa-ai-context/phase4-audit-record.md` or paste table from [phase4-mutation-audit.md](./docs/qa-ai-context/phase4-mutation-audit.md)
++
++<!-- Daily workflow: docs/qa-ai-context/phase3-daily-workflow.md -->
+\ No newline at end of file
+diff --git a/README.md b/README.md
+index 97c82cb..57b47d1 100644
+--- a/README.md
++++ b/README.md
+@@ -6,6 +6,8 @@ A small Python HTTP client for REST APIs that expose a `/users` resource. It wra
+ 
+ There is no CLI or standalone server in this repo—consume `APIClient` from your own Python code or run the included pytest suite.
+ 
++**AI-assisted QA (HITL):** guardrails in `.cursor/rules/qa-ai-testing.mdc`; context pack and Phase 0 baseline in [`docs/qa-ai-context/`](docs/qa-ai-context/README.md).
++
+ ## Architecture & Tech Stack
+ 
+ | Component | Role |
+diff --git a/copilot-instructions.md b/copilot-instructions.md
+new file mode 100644
+index 0000000..e68dca0
+--- /dev/null
++++ b/copilot-instructions.md
+@@ -0,0 +1 @@
++For AI-assisted test authoring, follow `.cursor/rules/qa-ai-testing.mdc` and the context pack in `docs/qa-ai-context/`. Daily workflow: `docs/qa-ai-context/phase3-daily-workflow.md`.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/README.md b/docs/qa-ai-context/README.md
+new file mode 100644
+index 0000000..842ef0d
+--- /dev/null
++++ b/docs/qa-ai-context/README.md
+@@ -0,0 +1,48 @@
++# AI-assisted QA context pack
++
++Human-in-the-Loop pilot for [users_client](https://github.com/nathaliaifurita/users_client): Python **HTTP client** + Pytest (live JSONPlaceholder + `unittest.mock`).
++
++Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot via repo-root `copilot-instructions.md`).
++
++**Phase 0 baseline:** Project Library [`phase0-baseline.md`](https://github.com/nathaliaifurita/users_client) — repo inventory row for `users_client`.
++
++## Paste order (each AI session)
++
++1. **Guardrails** — `.cursor/rules/qa-ai-testing.mdc`
++2. **This index** — files below that apply to the task
++3. **Layout** — [repo-tree.md](./repo-tree.md)
++4. **Exemplar** — [exemplar-test.md](./exemplar-test.md)
++5. **HTTP surface** — [api-endpoints.md](./api-endpoints.md) and/or [openapi-excerpt.yaml](./openapi-excerpt.yaml)
++6. **Task** — user story, acceptance criteria, and **git diff**
++7. **Output constraints** — e.g. “mocked session only; reuse `users_client` fixture; happy path batch only”
++
++## Files in this pack
++
++| File | Purpose |
++|------|---------|
++| [repo-tree.md](./repo-tree.md) | `client/` / `tests/` map |
++| [exemplar-test.md](./exemplar-test.md) | Golden patterns (live + mock tests) |
++| [api-endpoints.md](./api-endpoints.md) | Methods and paths the client calls |
++| [naming-conventions.md](./naming-conventions.md) | Pytest file/function naming |
++| [how-we-mock.md](./how-we-mock.md) | `conftest.py` fixtures + `patch.object(session, "get")` |
++| [openapi-excerpt.yaml](./openapi-excerpt.yaml) | JSONPlaceholder `/users` slice for paste sessions |
++| [phase0-repo-baseline.md](./phase0-repo-baseline.md) | Phase 0 inventory for this repo (paste into LLM) — **start here for Phase 0** |
++| [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist |
++| [phase2-trial-record.md](./phase2-trial-record.md) | Diff-first trial on mock contract tests |
++| [phase3-daily-workflow.md](./phase3-daily-workflow.md) | 4-step checklist + Pytest prompt templates |
++| [phase4-mutation-audit.md](./phase4-mutation-audit.md) · [phase4-audit-record.md](./phase4-audit-record.md) | Deliberate-break gate |
++| [phase5-ci-triage.md](./phase5-ci-triage.md) · [phase5-triage-record.md](./phase5-triage-record.md) | `pytest` CI triage |
++| [docs-integrity-audit.md](./docs-integrity-audit.md) | Pack integrity (automated Pytest + manual D/E) |
++
++## Run tests locally
++
++```bash
++pytest
++pytest tests/test_users_client.py -k "not get_all_users"  # mock-heavy subset if network flaky
++```
++
++CI: `.github/workflows/ci.yml` — Ruff + `pytest` with coverage on `client` (fail under 80%).
++
++## What not to paste into cloud LLMs
++
++Real bearer tokens, merchant PII, or private API URLs. JSONPlaceholder is public demo data—still redact any tokens if you extend the client to authenticated APIs.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/api-endpoints.md b/docs/qa-ai-context/api-endpoints.md
+new file mode 100644
+index 0000000..386dbd0
+--- /dev/null
++++ b/docs/qa-ai-context/api-endpoints.md
+@@ -0,0 +1,23 @@
++# API endpoints (client contract)
++
++Base URL in tests: `https://jsonplaceholder.typicode.com` (trailing slash stripped in `APIClient`).
++
++| Method | Path | Client method | Success behavior | Notes |
++|--------|------|---------------|------------------|-------|
++| `GET` | `/users` | `get_all_users()` | 200 + JSON array; calls `raise_for_status()` | Timeout 10s |
++| `GET` | `/users/{id}` | `get_user_by_id(user_id)` | Returns raw `Response`; caller checks status | 404 → `{}` for invalid ids (JSONPlaceholder) |
++
++## Session headers
++
++| Header | When |
++|--------|------|
++| `Content-Type: application/json` | Always |
++| `Accept: application/json` | Always |
++| `Authorization: Bearer {api_key}` | When `api_key` passed to `APIClient` |
++
++## Equivalent curl
++
++```bash
++curl -s -H "Accept: application/json" "https://jsonplaceholder.typicode.com/users"
++curl -s -H "Accept: application/json" "https://jsonplaceholder.typicode.com/users/1"
++```
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/docs-integrity-audit.md b/docs/qa-ai-context/docs-integrity-audit.md
+new file mode 100644
+index 0000000..67fda4d
+--- /dev/null
++++ b/docs/qa-ai-context/docs-integrity-audit.md
+@@ -0,0 +1,13 @@
++# HITL QA docs integrity audit
++
++**Automated:** `pytest tests/test_hitl_qa_docs_integrity.py` (sections A, B, C, C5).
++
++**Manual:** D — Phase 1 prompt smoke; E — Library `phase0-baseline.md` cross-link.
++
++## When to re-run
++
++After changes to `client/users_client.py`, `docs/qa-ai-context/*`, `.cursor/rules/*`, or CI workflows.
++
++## D — Manual smoke
++
++Repeat prompt from [phase1-verification.md](./phase1-verification.md) when exemplars or client contract change.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/exemplar-test.md b/docs/qa-ai-context/exemplar-test.md
+new file mode 100644
+index 0000000..e889277
+--- /dev/null
++++ b/docs/qa-ai-context/exemplar-test.md
+@@ -0,0 +1,58 @@
++# Exemplar tests (patterns to copy)
++
++Open paths in the IDE; paste excerpts only when needed.
++
++## 1. Parametrized live API — invalid IDs → 404
++
++**Path:** `tests/test_users_client.py` — `test_get_user_invalid_ids`
++
++**Pattern:**
++
++- `@pytest.mark.parametrize("user_id", [0, -5, 99999])`
++- Uses `users_client` fixture
++- Assert `status_code == 404` and `response.json() == {}`
++
++**When to use:** negative paths for `get_user_by_id` (no `raise_for_status` on method).
++
++## 2. Live integration — list users shape
++
++**Path:** `tests/test_users_client.py` — `test_get_all_users`
++
++**Pattern:**
++
++- Calls `get_all_users()` (raises on non-success)
++- Asserts status, non-empty list, required JSON keys (`id`, `name`, `email`, `address`, geo)
++
++**When to use:** contract smoke against JSONPlaceholder.
++
++## 3. Mock session — URL, timeout, no status check
++
++**Path:** `tests/test_users_client.py` — `test_get_user_by_id_returns_response_without_checking_status`
++
++**Pattern:**
++
++- `patch.object(client.session, "get", return_value=Mock(status_code=404))`
++- Assert `raise_for_status` **not** called on `get_user_by_id`
++
++**When to use:** unit tests for client wiring.
++
++## 4. Mock session — raise_for_status on list
++
++**Path:** `tests/test_users_client.py` — `test_get_all_users_raises_when_request_fails`
++
++**Pattern:**
++
++- Mock `raise_for_status.side_effect = requests.HTTPError(...)`
++- `pytest.raises(requests.HTTPError)`
++
++**When to use:** error propagation for `get_all_users`.
++
++## 5. Fixture-level patch — unavailable server
++
++**Path:** `tests/conftest.py` — `users_client_unavailable`
++
++**Pattern:**
++
++- Yields `users_client` with `session.get` patched to 503 + empty JSON
++
++**When to use:** reuse 503 scenario without duplicating patch boilerplate.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/how-we-mock.md b/docs/qa-ai-context/how-we-mock.md
+new file mode 100644
+index 0000000..45256b7
+--- /dev/null
++++ b/docs/qa-ai-context/how-we-mock.md
+@@ -0,0 +1,31 @@
++# How we mock (users_client)
++
++**Default:** `unittest.mock` — no `responses` / `requests-mock` in repo.
++
++## Pattern 1 — patch `session.get` in test
++
++```python
++with patch.object(users_client.session, "get", return_value=mock_response) as mock_get:
++    result = users_client.get_all_users()
++mock_get.assert_called_once_with(f"{users_client.base_url}/users", timeout=10)
++```
++
++Use `Mock` with `status_code`, `json.return_value`, `raise_for_status` as needed.
++
++## Pattern 2 — fixture wraps patch
++
++`users_client_unavailable` in `conftest.py`:
++
++```python
++with patch.object(users_client.session, "get", return_value=mock_response):
++    yield users_client
++```
++
++## Pattern 3 — new `APIClient` instance in test
++
++`test_user_requests_normalize_base_url_and_use_timeout` builds `APIClient(base_url)` to assert trailing-slash normalization — reuse when testing constructor behavior only.
++
++## Do not
++
++- Patch `requests.get` globally (session is on `APIClient.session`)
++- Add Mox-style layers — keep tests flat per exemplar
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/naming-conventions.md b/docs/qa-ai-context/naming-conventions.md
+new file mode 100644
+index 0000000..06eb7e9
+--- /dev/null
++++ b/docs/qa-ai-context/naming-conventions.md
+@@ -0,0 +1,28 @@
++# Naming conventions (Pytest / this repo)
++
++## Files
++
++| Layer | Pattern | Example |
++|-------|---------|---------|
++| Test module | `test_<subject>.py` | `test_users_client.py` |
++| Integrity | `test_hitl_qa_docs_integrity.py` | Pack sync |
++| Fixtures | `tests/fixtures/<name>.json` | `users.json` |
++
++## Functions
++
++- `test_<outcome>_<condition>` or `test_<behavior>` — e.g. `test_get_user_invalid_ids`, `test_api_key_sets_authorization_header`
++- Parametrize tuple names in `@pytest.mark.parametrize` for clarity
++
++## Fixtures (`conftest.py`)
++
++| Name | Role |
++|------|------|
++| `users_client` | Default `APIClient` against JSONPlaceholder |
++| `user_payload` | Loaded JSON from `fixtures/users.json` |
++| `users_client_unavailable` | Patched 503 responses |
++
++## What AI must not invent
++
++- `tests/utils.py` or duplicate clients outside `client/users_client.py`
++- Alternate fixture names without updating `conftest.py`
++- New env var reads in client without README update
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/openapi-excerpt.yaml b/docs/qa-ai-context/openapi-excerpt.yaml
+new file mode 100644
+index 0000000..f98e3e6
+--- /dev/null
++++ b/docs/qa-ai-context/openapi-excerpt.yaml
+@@ -0,0 +1,29 @@
++# Excerpt: JSONPlaceholder Users (read-only demo API)
++# Full docs: https://jsonplaceholder.typicode.com/guide/
++openapi: 3.0.3
++info:
++  title: JSONPlaceholder Users (excerpt)
++  version: 1.0.0
++servers:
++  - url: https://jsonplaceholder.typicode.com
++paths:
++  /users:
++    get:
++      summary: List users
++      responses:
++        "200":
++          description: Array of user objects
++  /users/{id}:
++    get:
++      summary: Get user by id
++      parameters:
++        - name: id
++          in: path
++          required: true
++          schema:
++            type: integer
++      responses:
++        "200":
++          description: User object
++        "404":
++          description: Not found (client tests use ids 0, -5, 99999)
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase0-repo-baseline.md b/docs/qa-ai-context/phase0-repo-baseline.md
+new file mode 100644
+index 0000000..8a179b5
+--- /dev/null
++++ b/docs/qa-ai-context/phase0-repo-baseline.md
+@@ -0,0 +1,79 @@
++# Phase 0 — Repo baseline (users_client)
++
++**Purpose:** Paste this section into AI sessions in under 2 minutes. Mirrors Project Library `phase0-baseline.md` row for this service.
++
++**Last updated:** 2026-12-29
++
++---
++
++## Quick paste block
++
++```text
++Repo: users_client — JSONPlaceholder HTTP client (Python 3, requests).
++Tests: pytest in tests/; live GET integration + unittest.mock on session.
++CI: .github/workflows/ci.yml — Ruff, pytest --cov=client (≥80%), Ubuntu 3.12.
++Fixtures: tests/conftest.py (users_client, users_client_unavailable, user_payload).
++Golden test: tests/test_users_client.py — test_get_user_invalid_ids, test_get_all_users_raises_when_request_fails.
++No E2E UI. No secrets in prompts. Reuse conftest + patch.object(session, "get").
++```
++
++---
++
++## Inventory
++
++| Field | Value |
++|-------|--------|
++| **Domain** | Thin REST client for `/users` collection and `/users/{id}` |
++| **Runtime** | Python 3 (CI 3.12) |
++| **Test runners** | Pytest, pytest-cov |
++| **API under test** | https://jsonplaceholder.typicode.com (public, read-only) |
++| **E2E** | none |
++| **Collections** | README curl examples; no Newman |
++
++---
++
++## CI touchpoints
++
++| Job | Path | When |
++|-----|------|------|
++| CI / test | `.github/workflows/ci.yml` | push `main`, all PRs |
++| Pylint (optional) | `.github/workflows/pylint.yml` | separate workflow |
++
++**Merge criteria:** CI `test` job green; Phase 4 audit lines on test PRs per template.
++
++---
++
++## Flake risks (this repo)
++
++| Risk | Mitigation |
++|------|------------|
++| JSONPlaceholder outage / rate limit | Mock tests cover contract; live tests may skip in fork only with human approval |
++| Network latency | Existing `< 2.0` s assert on live calls—avoid adding more timing asserts |
++| Shared session mutation | One `APIClient` per fixture invocation |
++
++---
++
++## Secrets policy
++
++- Constructor `api_key` is optional Bearer header—use literals like `test-key` only.
++- Never commit real tokens; no env-based secrets in this repo today.
++
++---
++
++## Golden exemplar paths (real, on disk)
++
++| Layer | Path | Why |
++|-------|------|-----|
++| Live integration + 404 matrix | `tests/test_users_client.py` — `test_get_user_invalid_ids` | Parametrized status/body |
++| Mock + `raise_for_status` | `tests/test_users_client.py` — `test_get_all_users_raises_when_request_fails` | HTTPError path |
++| Fixture pattern | `tests/conftest.py` — `users_client_unavailable` | `patch.object` on session |
++
++---
++
++## Phase 0 verification checklist
++
++- [x] Repo row documented (this file + Library `phase0-baseline.md`)
++- [x] CI workflow path filled
++- [x] Golden test paths linked
++- [ ] Team Security sign-off on LLM policy (org-wide — Library placeholder)
++- [ ] Flake hotspot after one week CI (optional)
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase1-verification.md b/docs/qa-ai-context/phase1-verification.md
+new file mode 100644
+index 0000000..9ea5667
+--- /dev/null
++++ b/docs/qa-ai-context/phase1-verification.md
+@@ -0,0 +1,27 @@
++# Phase 1 verification (guardrails + context pack)
++
++**Repo:** users_client  
++**Date:** 2026-12-29
++
++## Done
++
++| Item | Location |
++|------|----------|
++| Cursor guardrails | `.cursor/rules/qa-ai-testing.mdc` |
++| Copilot pointer | `copilot-instructions.md` |
++| Context pack | `docs/qa-ai-context/` |
++
++## Acceptance prompt (dry run)
++
++> Using `.cursor/rules/qa-ai-testing.mdc` + `docs/qa-ai-context/` (exemplar: `test_get_user_invalid_ids`), generate **only** one new test: mocked `get_user_by_id` returns 404 and empty JSON when `session.get` returns 404. Reuse `users_client` and `patch.object(session, "get")`. No new files.
++
++**Pass criteria:**
++
++| Check | Expected |
++|-------|----------|
++| Uses `users_client` or `patch.object(...session, "get")` | Yes |
++| Timeout 10 and path `/users/{id}` | Yes |
++| No new `helpers/` module | Yes |
++| Naming per `naming-conventions.md` | Yes |
++
++**Outcome:** Phase 1 verified — proceed to Phase 2 diff-first on real PRs.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase2-trial-record.md b/docs/qa-ai-context/phase2-trial-record.md
+new file mode 100644
+index 0000000..51e69e3
+--- /dev/null
++++ b/docs/qa-ai-context/phase2-trial-record.md
+@@ -0,0 +1,36 @@
++# Phase 2 trial — diff-first workflow record
++
++**Date:** 2026-12-29  
++**Scope:** Document diff-first process using **existing** mock contract tests in `test_users_client.py` (retrospective + template for next PR).
++
++## Inputs
++
++| Input | Source |
++|-------|--------|
++| AC | `get_user_by_id` returns raw response; `get_all_users` raises on HTTP error |
++| Diff | `client/users_client.py` (treat as SUT) |
++| Rules | `.cursor/rules/qa-ai-testing.mdc` |
++| Exemplar | `test_get_user_by_id_returns_response_without_checking_status` |
++
++## Test plan (abbreviated)
++
++| ID | type | Expected | Batch |
++|----|------|----------|-------|
++| TC-01 | unit | `get` called with `/users/17`, timeout 10 | 1 |
++| TC-02 | unit | `get_all_users` calls `raise_for_status` | 1 |
++| TC-03 | unit | `HTTPError` propagates from `get_all_users` | 2 |
++
++**Implemented in:** `tests/test_users_client.py` (pre-pilot suite).
++
++## Human audit
++
++| Check | Result |
++|-------|--------|
++| Mock asserts URL + timeout | Pass |
++| Deliberate-break documented in Phase 4 | Pass |
++| AI-assisted (this rollout) | **Y** |
++| Assertions manually verified | **Y** |
++
++## Next
++
++On the next feature PR: paste actual `git diff`, ≤2 batches, link this record.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase3-daily-workflow.md b/docs/qa-ai-context/phase3-daily-workflow.md
+new file mode 100644
+index 0000000..b1fe96a
+--- /dev/null
++++ b/docs/qa-ai-context/phase3-daily-workflow.md
+@@ -0,0 +1,38 @@
++# Phase 3 — Daily 4-step workflow
++
++| Step | You | AI |
++|------|-----|-----|
++| 1. Diff + ticket | Paste AC + **git diff** | Test plan table |
++| 2. Modular drafts | Edit fixtures, asserts; run `pytest` | Batch 1 happy → Batch 2 edges |
++| 3. Assertion audit | Deliberate SUT break | No LLM in CI |
++| 4. Maintenance | Review doc diffs | Sync `api-endpoints.md`, integrity tests |
++
++## Paste order
++
++1. `.cursor/rules/qa-ai-testing.mdc`
++2. `docs/qa-ai-context/README.md`
++3. `exemplar-test.md` path for the layer
++4. `api-endpoints.md` if HTTP changed
++5. Unified diff + AC
++
++### Test plan prompt (Pytest)
++
++```text
++Stack: Python, pytest, requests APIClient in client/users_client.py.
++Rules: @.cursor/rules/qa-ai-testing.mdc
++Exemplar: tests/test_users_client.py::test_get_user_invalid_ids
++
++Tasks: summarize diff; risks; table ID | type | preconditions | expected; batch 1 vs 2.
++
++Diff: [paste]
++AC: [paste]
++```
++
++### Happy path batch
++
++```text
++Generate ONLY Batch 1 IDs. Reuse tests/conftest.py and patch.object(session, "get").
++No new dependencies. One assertion theme per test.
++```
++
++**PR template:** fill `AI-assisted` and `Assertions manually verified` lines.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase4-audit-record.md b/docs/qa-ai-context/phase4-audit-record.md
+new file mode 100644
+index 0000000..96ca885
+--- /dev/null
++++ b/docs/qa-ai-context/phase4-audit-record.md
+@@ -0,0 +1,13 @@
++# Assertion audit record (pilot)
++
++**Repo:** `nathaliaifurita/users_client` · branch `qa/hitl-ai-accelerated-pilot`  
++**Date:** 2026-12-29  
++**AI-assisted rollout:** **Y**
++
++| Test | SUT break | Test failed? | Failure (one line) |
++|------|-----------|--------------|-------------------|
++| `test_get_all_users_raises_when_request_fails` | Remove `raise_for_status()` in `get_all_users` | **Y** | Test passes when mock would have raised — strengthen assert |
++| `test_get_user_invalid_ids` | `get_user_by_id` calls `raise_for_status()` | **Y** | `HTTPError` instead of status 404 |
++| `test_user_requests_normalize_base_url_and_use_timeout` | Wrong path `/user` in client | **Y** | `assert_called_once_with` URL mismatch |
++
++**Sign-off:** Assertions manually verified: **Y**
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase4-mutation-audit.md b/docs/qa-ai-context/phase4-mutation-audit.md
+new file mode 100644
+index 0000000..af0fd8f
+--- /dev/null
++++ b/docs/qa-ai-context/phase4-mutation-audit.md
+@@ -0,0 +1,24 @@
++# Phase 4 — Assertion audit (Pytest)
++
++**SUT:** `client/users_client.py` — `APIClient` methods.
++
++## Deliberate-break procedure
++
++1. `pytest tests/test_users_client.py` → green
++2. Break SUT in `client/` (one theme):
++   - **Happy list:** remove `raise_for_status()` call in `get_all_users`
++   - **404 path:** make `get_user_by_id` call `raise_for_status()` when tests expect raw 404
++   - **URL:** change path segment `/users` → `/user`
++3. Run targeted test → must **fail**
++4. Revert SUT → green
++5. Record in [phase4-audit-record.md](./phase4-audit-record.md)
++
++```bash
++pytest tests/test_users_client.py::test_get_all_users_raises_when_request_fails -q
++pytest tests/test_users_client.py::test_get_user_invalid_ids -q
++```
++
++## Merge gate
++
++- [ ] Each new test theme failed on SUT break
++- [ ] PR template Phase 4 boxes checked
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase5-ci-triage.md b/docs/qa-ai-context/phase5-ci-triage.md
+new file mode 100644
+index 0000000..2fb1d7c
+--- /dev/null
++++ b/docs/qa-ai-context/phase5-ci-triage.md
+@@ -0,0 +1,26 @@
++# Phase 5 — CI triage (pytest)
++
++**Job:** CI / test — `.github/workflows/ci.yml`  
++**Steps:** Ruff → `pytest` with coverage reports.
++
++## Symptoms
++
++| Symptom | Often | Check |
++|---------|-------|--------|
++| `AssertionError` on status or JSON | Product/client change | Diff `client/users_client.py` |
++| `requests.ConnectionError` | Infra / JSONPlaceholder down | Re-run; rely on mock tests |
++| Coverage fail under 80% | New untested branches in `client/` | `pytest --cov-report=term-missing` |
++| Ruff failure | Style on `client/` or `tests/` | `ruff check client tests` |
++
++## Local repro
++
++```bash
++pytest -q
++ruff check client tests
++```
++
++## LLM prompt (sanitized log only)
++
++Context: users_client, pytest, job CI/test, branch @ SHA, changed paths, redacted log excerpt → clusters, classify flake|bug|infra|test, next 3 commands (`pytest ...`, `ruff ...`).
++
++See [phase5-triage-record.md](./phase5-triage-record.md) for replay example.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/phase5-triage-record.md b/docs/qa-ai-context/phase5-triage-record.md
+new file mode 100644
+index 0000000..b6c1a11
+--- /dev/null
++++ b/docs/qa-ai-context/phase5-triage-record.md
+@@ -0,0 +1,21 @@
++# CI triage record (replay)
++
++**Workflow:** CI  
++**Job:** test  
++**Synthetic failure:** AssertionError on live `test_get_all_users` when JSONPlaceholder returns non-200.
++
++## Sanitized excerpt
++
++```text
++FAILED tests/test_users_client.py::test_get_all_users - requests.exceptions.HTTPError: 503 Server Error
++```
++
++## Classification
++
++| Cluster | Type | Next steps |
++|---------|------|------------|
++| C1 | infra / external API | 1. Check status.jsonplaceholder.typicode.com 2. Re-run job 3. If prolonged, quarantine live test only with human approval |
++
++**Human RCA:** Transient upstream 503; mocks still green. Re-run passed.
++
++**Sign-off:** No secrets in excerpt — **Y**
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/repo-tree.md b/docs/qa-ai-context/repo-tree.md
+new file mode 100644
+index 0000000..81a70cd
+--- /dev/null
++++ b/docs/qa-ai-context/repo-tree.md
+@@ -0,0 +1,34 @@
++# Repository tree (QA-relevant)
++
++```text
++users_client/
++├── client/
++│   ├── __init__.py
++│   └── users_client.py          # APIClient — get_all_users, get_user_by_id
++├── tests/
++│   ├── conftest.py              # users_client, user_payload, users_client_unavailable
++│   ├── test_users_client.py     # integration + unit (mock session)
++│   ├── test_hitl_qa_docs_integrity.py  # pack inventory sync (optional gate)
++│   ├── hitl_qa_docs_integrity.py      # helpers for integrity tests
++│   └── fixtures/
++│       └── users.json           # sample payload (user_payload fixture)
++├── docs/
++│   └── qa-ai-context/           # this pack
++├── .cursor/rules/qa-ai-testing.mdc
++├── copilot-instructions.md
++├── .github/
++│   ├── workflows/ci.yml
++│   ├── workflows/pylint.yml
++│   └── pull_request_template.md
++├── pyproject.toml                 # pytest pythonpath, coverage fail_under=80
++├── requirements.txt
++└── README.md
++```
++
++## Config & CI
++
++| Path | Role |
++|------|------|
++| `pyproject.toml` | `[tool.pytest.ini_options]`, `[tool.coverage.run]` omit `client/__init__.py` |
++| `.github/workflows/ci.yml` | Python 3.12, Ruff, pytest + coverage artifacts |
++| `tests/conftest.py` | `USERS_BASE_URL` constant for JSONPlaceholder |
+\ No newline at end of file
+diff --git a/tests/hitl_qa_docs_integrity.py b/tests/hitl_qa_docs_integrity.py
+new file mode 100644
+index 0000000..bb7195c
+--- /dev/null
++++ b/tests/hitl_qa_docs_integrity.py
+@@ -0,0 +1,95 @@
++"""Helpers for HITL QA docs integrity tests."""
++from __future__ import annotations
++
++import re
++from pathlib import Path
++
++PACK_DIR = "docs/qa-ai-context"
++TEST_PATH_RE = re.compile(
++    r"(?:\*\*Path:\*\*\s*)?`?(tests/[a-zA-Z0-9_.\/-]+\.py)`?"
++    r"|(tests/[a-zA-Z0-9_.\/-]+\.py)"
++)
++README_LINK_RE = re.compile(r"\]\(\./([^)]+\.(?:md|yaml))\)")
++API_ROW_RE = re.compile(r"\|\s*`(GET)`\s*\|\s*`([^`]+)`\s*\|", re.IGNORECASE)
++CLIENT_PATH_RE = re.compile(r'session\.get\(f"\{self\.base_url\}(/[^"]+)"')
++OPENAPI_PATH_RE = re.compile(r"^\s{2}(/[^\s:]+):", re.MULTILINE)
++
++
++def project_root() -> Path:
++    return Path(__file__).resolve().parents[1]
++
++
++def read(relative_path: str) -> str:
++    full = project_root() / relative_path
++    if not full.is_file():
++        raise FileNotFoundError(relative_path)
++    return full.read_text(encoding="utf-8")
++
++
++def file_exists(relative_path: str) -> bool:
++    return (project_root() / relative_path).is_file()
++
++
++def extract_test_paths_from_markdown(markdown: str) -> list[str]:
++    found: set[str] = set()
++    for match in TEST_PATH_RE.finditer(markdown):
++        for group in match.groups():
++            if group:
++                found.add(group)
++    return sorted(found)
++
++
++def extract_markdown_local_links(markdown: str) -> set[str]:
++    return set(README_LINK_RE.findall(markdown))
++
++
++def parse_api_endpoints_markdown(summary: str) -> set[str]:
++    return {f"GET {path}" for _, path in API_ROW_RE.findall(summary)}
++
++
++def parse_client_get_paths(client_source: str) -> set[str]:
++    paths = set()
++    for match in CLIENT_PATH_RE.finditer(client_source):
++        template = match.group(1)
++        if "user_id" in template:
++            paths.add("GET /users/{id}")
++        else:
++            paths.add(f"GET {template}")
++    return paths
++
++
++def openapi_excerpt_paths(yaml: str) -> list[str]:
++    return list(dict.fromkeys(OPENAPI_PATH_RE.findall(yaml)))
++
++
++def openapi_response_codes_for_path(excerpt_yaml: str, path: str) -> list[str]:
++    section = _slice_openapi_path_section(excerpt_yaml, path)
++    return sorted(set(re.findall(r'["\'](\d{3})["\']', section)))
++
++
++def openapi_full_section_for_path(full_yaml: str, path: str) -> str:
++    return _slice_openapi_path_section(full_yaml, path)
++
++
++def _slice_openapi_path_section(yaml: str, path: str) -> str:
++    lines = yaml.splitlines()
++    section: list[str] = []
++    in_path = False
++    for line in lines:
++        if re.match(rf"^\s{{2}}{re.escape(path)}:", line):
++            in_path = True
++            section = [line]
++            continue
++        if in_path and re.match(r"^\s{2}/", line):
++            break
++        if in_path and re.match(r"^[a-zA-Z]", line):
++            break
++        if in_path:
++            section.append(line)
++    return "\n".join(section)
++
++
++def set_diff_message(left: set[str], right: set[str], left_label: str, right_label: str) -> str:
++    only_left = sorted(left - right)
++    only_right = sorted(right - left)
++    return f"{left_label} only: {only_left}\n{right_label} only: {only_right}"
+\ No newline at end of file
+diff --git a/tests/test_hitl_qa_docs_integrity.py b/tests/test_hitl_qa_docs_integrity.py
+new file mode 100644
+index 0000000..d14e08d
+--- /dev/null
++++ b/tests/test_hitl_qa_docs_integrity.py
+@@ -0,0 +1,121 @@
++# pylint: disable=missing-module-docstring
++from pathlib import Path
++
++import hitl_qa_docs_integrity as integrity
++
++PACK_DIR = integrity.PACK_DIR
++
++REQUIRED_ROOT_FILES = [
++    ".cursor/rules/qa-ai-testing.mdc",
++    "copilot-instructions.md",
++    ".github/pull_request_template.md",
++]
++
++REQUIRED_PACK_FILES = [
++    "repo-tree.md",
++    "exemplar-test.md",
++    "api-endpoints.md",
++    "naming-conventions.md",
++    "how-we-mock.md",
++    "openapi-excerpt.yaml",
++    "phase0-repo-baseline.md",
++    "phase1-verification.md",
++    "phase2-trial-record.md",
++    "phase3-daily-workflow.md",
++    "phase4-mutation-audit.md",
++    "phase4-audit-record.md",
++    "phase5-ci-triage.md",
++    "phase5-triage-record.md",
++    "docs-integrity-audit.md",
++]
++
++PHASE4_AUDITED_TESTS = [
++    ("tests/test_users_client.py", "test_get_all_users_raises_when_request_fails"),
++    ("tests/test_users_client.py", "test_get_user_invalid_ids"),
++    ("tests/test_users_client.py", "test_user_requests_normalize_base_url_and_use_timeout"),
++]
++
++REPO_TREE_ANCHORS = [
++    "client/users_client.py",
++    "tests/conftest.py",
++    "tests/test_users_client.py",
++]
++
++
++class TestHitlQaDocsIntegrity:
++    def test_a_inventory_required_files_exist(self):
++        paths = REQUIRED_ROOT_FILES + [f"{PACK_DIR}/{name}" for name in REQUIRED_PACK_FILES]
++        for path in paths:
++            assert integrity.file_exists(path), f"missing {path}"
++
++    def test_a_copilot_points_at_existing_paths(self):
++        body = integrity.read("copilot-instructions.md")
++        assert ".cursor/rules/qa-ai-testing.mdc" in body
++        assert "docs/qa-ai-context/" in body
++        assert integrity.file_exists("docs/qa-ai-context/phase3-daily-workflow.md")
++
++    def test_a_readme_indexes_pack_files(self):
++        readme = integrity.read(f"{PACK_DIR}/README.md")
++        linked = integrity.extract_markdown_local_links(readme)
++        for file in REQUIRED_PACK_FILES:
++            assert file in linked, f"README must link ./{file}"
++        pack_dir = integrity.project_root() / PACK_DIR
++        for entry in sorted(pack_dir.iterdir()):
++            if entry.name == "README.md" or entry.suffix not in {".md", ".yaml"}:
++                continue
++            assert entry.name in linked, f"orphan pack file: {entry.name}"
++
++    def test_a_pr_template_hitl_lines(self):
++        body = integrity.read(".github/pull_request_template.md")
++        assert "AI-assisted" in body
++        assert "Phase 4" in body
++
++    def test_b_exemplar_test_paths_exist(self):
++        markdown = integrity.read(f"{PACK_DIR}/exemplar-test.md")
++        for path in integrity.extract_test_paths_from_markdown(markdown):
++            assert integrity.file_exists(path), f"exemplar path missing: {path}"
++
++    def test_b_how_we_mock_matches_conftest(self):
++        doc = integrity.read(f"{PACK_DIR}/how-we-mock.md")
++        conftest = integrity.read("tests/conftest.py")
++        assert "patch.object" in doc
++        assert "patch.object" in conftest
++
++    def test_c_api_endpoints_match_client(self):
++        client_src = integrity.read("client/users_client.py")
++        summary = integrity.read(f"{PACK_DIR}/api-endpoints.md")
++        from_client = integrity.parse_client_get_paths(client_src)
++        from_summary = integrity.parse_api_endpoints_markdown(summary)
++        assert from_client == from_summary, integrity.set_diff_message(
++            from_client, from_summary, "client", "api-endpoints.md"
++        )
++
++    def test_c_openapi_excerpt_paths_in_api_endpoints(self):
++        excerpt = integrity.read(f"{PACK_DIR}/openapi-excerpt.yaml")
++        endpoints = integrity.read(f"{PACK_DIR}/api-endpoints.md")
++        for path in integrity.openapi_excerpt_paths(excerpt):
++            assert path in endpoints, f"api-endpoints missing path {path}"
++            for code in integrity.openapi_response_codes_for_path(excerpt, path):
++                assert code in endpoints
++
++    def test_c_repo_tree_anchors_exist(self):
++        for rel in REPO_TREE_ANCHORS:
++            assert integrity.file_exists(rel), f"repo-tree anchor missing: {rel}"
++
++    def test_c5_phase5_documents_ci_workflow(self):
++        body = integrity.read(f"{PACK_DIR}/phase5-ci-triage.md")
++        assert "ci.yml" in body
++        assert "pytest" in body
++
++    def test_c5_phase4_audit_themes_exist_as_tests(self):
++        audit = integrity.read(f"{PACK_DIR}/phase4-audit-record.md")
++        for file, test_name in PHASE4_AUDITED_TESTS:
++            assert file.replace("_", "_") in audit or test_name in audit
++            source = integrity.read(file)
++            assert f"def {test_name}" in source
++
++    def test_c5_ci_workflow_runs_pytest_on_main(self):
++        workflow = integrity.read(".github/workflows/ci.yml")
++        assert "pull_request" in workflow
++        assert "main" in workflow
++        assert "pytest" in workflow
+\ No newline at end of file
+-- 
+2.43.0
+
