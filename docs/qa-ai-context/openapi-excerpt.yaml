@@ -1,0 +1,119 @@
+# Trimmed for AI sessions — payments + webhook slice.
+# Full spec: priv/static/swagger/openapi.yaml · UI: http://localhost:4000/docs
+
+openapi: 3.0.3
+info:
+  title: Auto Grand Premium Outlet API (excerpt)
+  version: "1.0.0"
+
+servers:
+  - url: http://localhost:4000/api
+
+paths:
+  /payments:
+    post:
+      summary: Create payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sale_id, amount]
+              properties:
+                sale_id: { type: string }
+                amount: { type: integer, description: cents }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /payments/{payment_code}:
+    get:
+      summary: Get payment by code
+      parameters:
+        - name: payment_code
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /webhooks/payments:
+    put:
+      summary: Confirm or cancel payment (webhook)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_code, status]
+              properties:
+                payment_code: { type: string }
+                status:
+                  type: string
+                  enum: [paid, approved, rejected, cancelled, in_process, pending]
+      responses:
+        "200":
+          description: Action applied or ignored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: Business rule error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  schemas:
+    Payment:
+      type: object
+      properties:
+        id: { type: string }
+        payment_code: { type: string }
+        sale_id: { type: string }
+        amount: { type: integer }
+        status: { type: string }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: payment_not_found
+    ValidationError:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
