@@ -1,1 +1,1 @@
-For AI-assisted test authoring, follow `.cursor/rules/qa-ai-testing.mdc` and the context pack in `docs/qa-ai-context/`.
+For AI-assisted test authoring, follow `.cursor/rules/qa-ai-testing.mdc` and the context pack in `docs/qa-ai-context/`. Daily workflow: `docs/qa-ai-context/phase3-daily-workflow.md`.

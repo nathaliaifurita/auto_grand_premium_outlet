@@ -27,7 +27,8 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 | [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist (completed) |
 
 **Phase 1 status:** guardrails + bundle complete on `master`.  
-**Phase 2 example:** [phase2-trial-record.md](./phase2-trial-record.md) (diff-first test plan + GetPayment/GetSale unit tests).
+**Phase 2 example:** [phase2-trial-record.md](./phase2-trial-record.md) (diff-first test plan + GetPayment/GetSale unit tests).  
+**Phase 3 (daily):** [phase3-daily-workflow.md](./phase3-daily-workflow.md) — 4-step checklist + Elixir prompt templates; PR template in `.github/pull_request_template.md`.
 
 ## Run tests locally
 
