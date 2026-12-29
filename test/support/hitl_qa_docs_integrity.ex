@@ -133,6 +133,9 @@ defmodule AutoGrandPremiumOutlet.Test.Support.HitlQaDocsIntegrity do
           in_path && Regex.match?(~r/^\s{2}\//, line) ->
             {acc, false}
 
+          in_path && Regex.match?(~r/^[a-zA-Z]/, line) ->
+            {acc, false}
+
           in_path ->
             {[line | acc], true}
 
