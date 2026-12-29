@@ -26,7 +26,8 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 | [openapi-excerpt.yaml](./openapi-excerpt.yaml) | Payments/webhook slice for paste sessions |
 | [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist (completed) |
 
-**Phase 1 status:** guardrails + bundle complete on `master`; extend this folder when APIs or mock layout change. **Next:** Phase 2 diff-first playbook on your next feature PR.
+**Phase 1 status:** guardrails + bundle complete on `master`.  
+**Phase 2 example:** [phase2-trial-record.md](./phase2-trial-record.md) (diff-first test plan + GetPayment/GetSale unit tests).
 
 ## Run tests locally
 
