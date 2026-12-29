@@ -10,7 +10,7 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 2. **This index** — files below that apply to the task.
 3. **Layout** — [repo-tree.md](./repo-tree.md).
 4. **Exemplar** — [exemplar-test.md](./exemplar-test.md) (path + pattern; paste file body only if needed).
-5. **HTTP surface** — [routes-summary.md](./routes-summary.md) and/or excerpt from `priv/static/swagger/openapi.yaml` for endpoints in scope.
+5. **HTTP surface** — [routes-summary.md](./routes-summary.md) and/or [openapi-excerpt.yaml](./openapi-excerpt.yaml) (full spec: `priv/static/swagger/openapi.yaml`).
 6. **Task** — user story, acceptance criteria, and **git diff** (prefer diff over ticket text).
 7. **Output constraints** — e.g. “controller tests only; reuse `ConnCase`; no new `test/support` files; happy path batch only.”
 
@@ -21,6 +21,12 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 | [repo-tree.md](./repo-tree.md) | `lib/` / `test/` map for QA-relevant folders |
 | [exemplar-test.md](./exemplar-test.md) | Golden patterns for domain, use case, and controller tests |
 | [routes-summary.md](./routes-summary.md) | API methods and paths from the router |
+| [naming-conventions.md](./naming-conventions.md) | ExUnit file/module/`describe` naming |
+| [how-we-mock.md](./how-we-mock.md) | `Application` env, inline fakes, `test/support` mocks |
+| [openapi-excerpt.yaml](./openapi-excerpt.yaml) | Payments/webhook slice for paste sessions |
+| [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist (completed) |
+
+**Phase 1 status:** guardrails + bundle complete on `master`; extend this folder when APIs or mock layout change. **Next:** Phase 2 diff-first playbook on your next feature PR.
 
 ## Run tests locally
 
