@@ -6,6 +6,9 @@ defmodule AutoGrandPremiumOutlet.MixProject do
       app: :auto_grand_premium_outlet,
       version: "0.1.0",
       elixir: "~> 1.12",
+      preferred_cli_env: [
+        "test.qa_docs": :test
+      ],
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:gettext] ++ Mix.compilers(),
       start_permanent: Mix.env() == :prod,
@@ -61,7 +64,8 @@ defmodule AutoGrandPremiumOutlet.MixProject do
       setup: ["deps.get", "ecto.setup"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
+      "test.qa_docs": ["test test/hitl_qa_docs_integrity_test.exs"]
     ]
   end
 end
