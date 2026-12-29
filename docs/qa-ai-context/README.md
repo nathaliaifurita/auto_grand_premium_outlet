@@ -1,0 +1,36 @@
+# AI-assisted QA context pack
+
+Human-in-the-Loop pilot for [auto_grand_premium_outlet](https://github.com/nathaliaifurita/auto_grand_premium_outlet): Elixir/Phoenix **JSON API**, Clean Architecture, ExUnit.
+
+Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot via repo-root `copilot-instructions.md`).
+
+## Paste order (each AI session)
+
+1. **Guardrails** — `.cursor/rules/qa-ai-testing.mdc` (or enable the rule in Cursor).
+2. **This index** — files below that apply to the task.
+3. **Layout** — [repo-tree.md](./repo-tree.md).
+4. **Exemplar** — [exemplar-test.md](./exemplar-test.md) (path + pattern; paste file body only if needed).
+5. **HTTP surface** — [routes-summary.md](./routes-summary.md) and/or excerpt from `priv/static/swagger/openapi.yaml` for endpoints in scope.
+6. **Task** — user story, acceptance criteria, and **git diff** (prefer diff over ticket text).
+7. **Output constraints** — e.g. “controller tests only; reuse `ConnCase`; no new `test/support` files; happy path batch only.”
+
+## Files in this pack
+
+| File | Purpose |
+|------|---------|
+| [repo-tree.md](./repo-tree.md) | `lib/` / `test/` map for QA-relevant folders |
+| [exemplar-test.md](./exemplar-test.md) | Golden patterns for domain, use case, and controller tests |
+| [routes-summary.md](./routes-summary.md) | API methods and paths from the router |
+
+## Run tests locally
+
+```bash
+mix test
+mix test test/auto_grand_premium_outlet_web/controllers/sale_controller_test.exs
+```
+
+CI: `.github/workflows/elixir.yml` runs `mix test` with Postgres 15 service (Sandbox).
+
+## What not to paste into cloud LLMs
+
+Secrets, real PII, production URLs, full `k8s/secret.yaml` contents, or live webhook credentials. Use synthetic fixtures consistent with existing tests.
