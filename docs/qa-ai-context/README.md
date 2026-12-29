@@ -25,6 +25,7 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
 | [how-we-mock.md](./how-we-mock.md) | `Application` env, inline fakes, `test/support` mocks |
 | [openapi-excerpt.yaml](./openapi-excerpt.yaml) | Payments/webhook slice for paste sessions |
 | [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist (completed) |
+| [docs-integrity-audit.md](./docs-integrity-audit.md) | Pack integrity audit (automated ExUnit + manual D/E) |
 
 **Phase 1 status:** guardrails + bundle complete on `master`.  
 **Phase 2 example:** [phase2-trial-record.md](./phase2-trial-record.md) (diff-first test plan + GetPayment/GetSale unit tests).  

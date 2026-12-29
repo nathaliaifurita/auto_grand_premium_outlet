@@ -104,7 +104,7 @@ See Project Library `mutation-audit-checklist.md` for full procedure.
 
 | Touch | Action |
 |-------|--------|
-| Router/OpenAPI changed | Update `routes-summary.md`, `openapi-excerpt.yaml` |
+| Router/OpenAPI changed | Update `routes-summary.md`, `openapi-excerpt.yaml`; run `mix test.qa_docs` |
 | Mock layout changed | Update `how-we-mock.md`, `config/test.exs` notes |
 | New layer pattern | Add row to `exemplar-test.md` |
 | Flaky test | Fix root cause; no `Process.sleep`; document in PR |

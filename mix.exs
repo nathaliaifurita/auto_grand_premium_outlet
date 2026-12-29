@@ -61,7 +61,8 @@ defmodule AutoGrandPremiumOutlet.MixProject do
       setup: ["deps.get", "ecto.setup"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"]
+      test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
+      "test.qa_docs": ["test test/hitl_qa_docs_integrity_test.exs"]
     ]
   end
 end
