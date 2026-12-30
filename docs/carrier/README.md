@@ -8,3 +8,10 @@ cd users_client && git checkout qa/hitl-ai-accelerated-pilot && git am # then 00
 ```
 
 Phase 1 sign-off (users_client @ 9b9b75f): `0003-phase1-guardrails-signoff.patch` (same bytes as `0001-docs-qa-complete-Phase-1-verification-with-guardrail.patch`).
+
+README Phase 0 + pack table (users_client `main` @ 27f2f52): `0004-fix-qa-ai-readme-phase0-table.patch`
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/nathaliaifurita/auto_grand_premium_outlet/chore/users-client-hitl-patch-carrier/docs/carrier/0004-fix-qa-ai-readme-phase0-table.patch
+cd users_client && git checkout main && git pull && git am 0004-fix-qa-ai-readme-phase0-table.patch
+```

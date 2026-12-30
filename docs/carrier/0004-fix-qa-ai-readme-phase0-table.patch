@@ -1,0 +1,57 @@
+From 1deab88e13f404e9268b2e10266dec98711916d9 Mon Sep 17 00:00:00 2001
+From: nathaliaifurita <nathaliaifurita@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 15:42:25 +0000
+Subject: [PATCH] docs(qa-ai): fix Phase 0 pointer and split pack index table
+ rows
+
+- Intro links phase0-repo-baseline.md; Library phase0 path as plain text
+- One file per row for phase4/phase5 pairs (LLM parsing)
+- Clarify Library cross-ref in phase0-repo-baseline header
+---
+ docs/qa-ai-context/README.md               | 10 +++++++---
+ docs/qa-ai-context/phase0-repo-baseline.md |  2 +-
+ 2 files changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/docs/qa-ai-context/README.md b/docs/qa-ai-context/README.md
+index 842ef0d..cce823e 100644
+--- a/docs/qa-ai-context/README.md
++++ b/docs/qa-ai-context/README.md
+@@ -4,7 +4,9 @@ Human-in-the-Loop pilot for [users_client](https://github.com/nathaliaifurita/us
+ 
+ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot via repo-root `copilot-instructions.md`).
+ 
+-**Phase 0 baseline:** Project Library [`phase0-baseline.md`](https://github.com/nathaliaifurita/users_client) — repo inventory row for `users_client`.
++**Phase 0 (this repo):** [phase0-repo-baseline.md](./phase0-repo-baseline.md) — paste inventory for LLM sessions.
++
++Multi-repo framework baseline lives in the Cursor Project Library at `docs/qa-ai/phase0-baseline.md` (not vendored in this repository).
+ 
+ ## Paste order (each AI session)
+ 
+@@ -30,8 +32,10 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
+ | [phase1-verification.md](./phase1-verification.md) | Phase 1 acceptance checklist |
+ | [phase2-trial-record.md](./phase2-trial-record.md) | Diff-first trial on mock contract tests |
+ | [phase3-daily-workflow.md](./phase3-daily-workflow.md) | 4-step checklist + Pytest prompt templates |
+-| [phase4-mutation-audit.md](./phase4-mutation-audit.md) · [phase4-audit-record.md](./phase4-audit-record.md) | Deliberate-break gate |
+-| [phase5-ci-triage.md](./phase5-ci-triage.md) · [phase5-triage-record.md](./phase5-triage-record.md) | `pytest` CI triage |
++| [phase4-mutation-audit.md](./phase4-mutation-audit.md) | Deliberate-break procedure |
++| [phase4-audit-record.md](./phase4-audit-record.md) | Filled audit for Phase 2 tests |
++| [phase5-ci-triage.md](./phase5-ci-triage.md) | pytest CI triage playbook |
++| [phase5-triage-record.md](./phase5-triage-record.md) | Sanitized log pilot record |
+ | [docs-integrity-audit.md](./docs-integrity-audit.md) | Pack integrity (automated Pytest + manual D/E) |
+ 
+ ## Run tests locally
+diff --git a/docs/qa-ai-context/phase0-repo-baseline.md b/docs/qa-ai-context/phase0-repo-baseline.md
+index 8a179b5..e4935d2 100644
+--- a/docs/qa-ai-context/phase0-repo-baseline.md
++++ b/docs/qa-ai-context/phase0-repo-baseline.md
+@@ -1,6 +1,6 @@
+ # Phase 0 — Repo baseline (users_client)
+ 
+-**Purpose:** Paste this section into AI sessions in under 2 minutes. Mirrors Project Library `phase0-baseline.md` row for this service.
++**Purpose:** Paste this section into AI sessions in under 2 minutes. Multi-repo framework row: Cursor Project Library `docs/qa-ai/phase0-baseline.md` (not in this repository).
+ 
+ **Last updated:** 2026-12-29
+ 
+-- 
+2.43.0
+
