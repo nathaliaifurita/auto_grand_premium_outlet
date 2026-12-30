@@ -1,0 +1,165 @@
+From d34bfdee98081a7a325db8b7a9fc359783c4dd01 Mon Sep 17 00:00:00 2001
+From: nathaliaifurita <nathaliaifurita@users.noreply.github.com>
+Date: Tue, 29 Dec 2026 23:01:47 +0000
+Subject: [PATCH] docs(qa): complete Phase 1 verification with guardrails smoke
+ test
+
+---
+ docs/qa-ai-context/README.md              |  2 +
+ docs/qa-ai-context/exemplar-test.md       | 14 +++++-
+ docs/qa-ai-context/phase1-verification.md | 52 +++++++++++++++++------
+ docs/qa-ai-context/repo-tree.md           |  1 +
+ tests/test_phase1_guardrails_smoke.py     | 17 ++++++++
+ 5 files changed, 73 insertions(+), 13 deletions(-)
+ create mode 100644 tests/test_phase1_guardrails_smoke.py
+
+diff --git a/docs/qa-ai-context/README.md b/docs/qa-ai-context/README.md
+index cce823e..bb06799 100644
+--- a/docs/qa-ai-context/README.md
++++ b/docs/qa-ai-context/README.md
+@@ -8,6 +8,8 @@ Use this folder with Cursor rule `.cursor/rules/qa-ai-testing.mdc` (or Copilot v
+ 
+ Multi-repo framework baseline lives in the Cursor Project Library at `docs/qa-ai/phase0-baseline.md` (not vendored in this repository).
+ 
++**Phase 1:** verified — [phase1-verification.md](./phase1-verification.md) (smoke: `tests/test_phase1_guardrails_smoke.py`).
++
+ ## Paste order (each AI session)
+ 
+ 1. **Guardrails** — `.cursor/rules/qa-ai-testing.mdc`
+diff --git a/docs/qa-ai-context/exemplar-test.md b/docs/qa-ai-context/exemplar-test.md
+index e889277..63bf0e5 100644
+--- a/docs/qa-ai-context/exemplar-test.md
++++ b/docs/qa-ai-context/exemplar-test.md
+@@ -47,7 +47,19 @@ Open paths in the IDE; paste excerpts only when needed.
+ 
+ **When to use:** error propagation for `get_all_users`.
+ 
+-## 5. Fixture-level patch — unavailable server
++## 5. Phase 1 guardrails smoke — mocked 404 (canonical dry-run output)
++
++**Path:** `tests/test_phase1_guardrails_smoke.py`
++
++**Pattern:**
++
++- `Mock(status_code=404)` + `json.return_value = {}`
++- `patch.object(users_client.session, "get", ...)`
++- Assert `called_once_with(..., timeout=10)`
++
++**When to use:** validating AI drafts follow Phase 1 rules without live JSONPlaceholder.
++
++## 6. Fixture-level patch — unavailable server
+ 
+ **Path:** `tests/conftest.py` — `users_client_unavailable`
+ 
+diff --git a/docs/qa-ai-context/phase1-verification.md b/docs/qa-ai-context/phase1-verification.md
+index 9ea5667..bee1615 100644
+--- a/docs/qa-ai-context/phase1-verification.md
++++ b/docs/qa-ai-context/phase1-verification.md
+@@ -1,27 +1,55 @@
+ # Phase 1 verification (guardrails + context pack)
+ 
+-**Repo:** users_client  
++**Plan:** Human-in-the-Loop AI-Accelerated QA — Phase 1  
++**Repo:** [users_client](https://github.com/nathaliaifurita/users_client)  
++**Baseline:** `main` @ [PR #19](https://github.com/nathaliaifurita/users_client/pull/19) merge  
+ **Date:** 2026-12-29
+ 
+-## Done
++## 1.1 Repo rules — done
+ 
+ | Item | Location |
+ |------|----------|
+ | Cursor guardrails | `.cursor/rules/qa-ai-testing.mdc` |
+ | Copilot pointer | `copilot-instructions.md` |
+-| Context pack | `docs/qa-ai-context/` |
+ 
+-## Acceptance prompt (dry run)
++## 1.2 Context bundle — done
++
++| Item | Location |
++|------|----------|
++| Index + paste order | [README.md](./README.md) |
++| Layout | [repo-tree.md](./repo-tree.md) |
++| Exemplars | [exemplar-test.md](./exemplar-test.md) |
++| HTTP contract | [api-endpoints.md](./api-endpoints.md) |
++| Naming | [naming-conventions.md](./naming-conventions.md) |
++| Mocking | [how-we-mock.md](./how-we-mock.md) |
++| API excerpt | [openapi-excerpt.yaml](./openapi-excerpt.yaml) |
++| Pack sync (CI) | `pytest tests/test_hitl_qa_docs_integrity.py` |
++
++## Acceptance test (dry-run prompt → committed exemplar)
++
++**Prompt:**
+ 
+ > Using `.cursor/rules/qa-ai-testing.mdc` + `docs/qa-ai-context/` (exemplar: `test_get_user_invalid_ids`), generate **only** one new test: mocked `get_user_by_id` returns 404 and empty JSON when `session.get` returns 404. Reuse `users_client` and `patch.object(session, "get")`. No new files.
+ 
+-**Pass criteria:**
++**Reference implementation (on disk):** `tests/test_phase1_guardrails_smoke.py`
++
++| Check | Result |
++|-------|--------|
++| Uses `users_client` + `patch.object(...session, "get")` | **Pass** |
++| Asserts `timeout=10` and `/users/{id}` path | **Pass** |
++| Status 404 and `{}` JSON body | **Pass** |
++| No new `helpers/` or extra deps | **Pass** |
++| Naming per [naming-conventions.md](./naming-conventions.md) | **Pass** |
++| `ruff check` + `pylint` on `tests/` | **Pass** (CI on PR #19 + sign-off branch) |
++
++**Outcome:** **Phase 1 verified** — use [phase2-trial-record.md](./phase2-trial-record.md) and [phase3-daily-workflow.md](./phase3-daily-workflow.md) on the next feature PR.
++
++## Repeat this verify after pack changes
++
++When `client/users_client.py`, fixtures, or guardrails change, re-run:
+ 
+-| Check | Expected |
+-|-------|----------|
+-| Uses `users_client` or `patch.object(...session, "get")` | Yes |
+-| Timeout 10 and path `/users/{id}` | Yes |
+-| No new `helpers/` module | Yes |
+-| Naming per `naming-conventions.md` | Yes |
++```bash
++pytest tests/test_phase1_guardrails_smoke.py tests/test_hitl_qa_docs_integrity.py -q
++```
+ 
+-**Outcome:** Phase 1 verified — proceed to Phase 2 diff-first on real PRs.
+\ No newline at end of file
++Re-run the dry-run prompt or confirm the smoke test still matches the contract.
+\ No newline at end of file
+diff --git a/docs/qa-ai-context/repo-tree.md b/docs/qa-ai-context/repo-tree.md
+index 81a70cd..8f3cf82 100644
+--- a/docs/qa-ai-context/repo-tree.md
++++ b/docs/qa-ai-context/repo-tree.md
+@@ -8,6 +8,7 @@ users_client/
+ ├── tests/
+ │   ├── conftest.py              # users_client, user_payload, users_client_unavailable
+ │   ├── test_users_client.py     # integration + unit (mock session)
++│   ├── test_phase1_guardrails_smoke.py  # Phase 1 dry-run exemplar
+ │   ├── test_hitl_qa_docs_integrity.py  # pack inventory sync (optional gate)
+ │   ├── hitl_qa_docs_integrity.py      # helpers for integrity tests
+ │   └── fixtures/
+diff --git a/tests/test_phase1_guardrails_smoke.py b/tests/test_phase1_guardrails_smoke.py
+new file mode 100644
+index 0000000..c636a3f
+--- /dev/null
++++ b/tests/test_phase1_guardrails_smoke.py
+@@ -0,0 +1,17 @@
++# pylint: disable=missing-module-docstring
++"""Phase 1 dry-run exemplar: mocked 404 on get_user_by_id.
++
++See docs/qa-ai-context/phase1-verification.md.
++"""
++from unittest.mock import Mock, patch
++
++
++def test_get_user_by_id_returns_404_and_empty_json_when_session_mocked(users_client):
++    mock_response = Mock(status_code=404)
++    mock_response.json.return_value = {}
++    with patch.object(users_client.session, "get", return_value=mock_response) as mock_get:
++        response = users_client.get_user_by_id(99)
++
++    mock_get.assert_called_once_with(f"{users_client.base_url}/users/99", timeout=10)
++    assert response.status_code == 404
++    assert response.json() == {}
+-- 
+2.43.0
+

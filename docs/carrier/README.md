@@ -15,3 +15,5 @@ README Phase 0 + pack table (users_client `main` @ 27f2f52): `0004-fix-qa-ai-rea
 curl -fsSLO https://raw.githubusercontent.com/nathaliaifurita/auto_grand_premium_outlet/chore/users-client-hitl-patch-carrier/docs/carrier/0004-fix-qa-ai-readme-phase0-table.patch
 cd users_client && git checkout main && git pull && git am 0004-fix-qa-ai-readme-phase0-table.patch
 ```
+
+Rebase onto main after PR #20: `0004-phase1-guardrails-signoff-rebased-after-pr20.patch` (resolves README.md conflict).
