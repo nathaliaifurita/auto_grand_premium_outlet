@@ -17,3 +17,5 @@ cd users_client && git checkout main && git pull && git am 0004-fix-qa-ai-readme
 ```
 
 Rebase onto main after PR #20: `0004-phase1-guardrails-signoff-rebased-after-pr20.patch` (resolves README.md conflict).
+
+Allure CI: `0005-allure-github-action-users-client.patch`
